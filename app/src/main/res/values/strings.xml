@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">CalmMusic Albums</string>
+    <string name="app_name">Albums</string>
     <string name="playlists">Playlists</string>
     <string name="songs">Songs</string>
 </resources>
