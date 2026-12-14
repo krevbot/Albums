@@ -1119,6 +1119,23 @@ class CalmMusicViewModel(
                 if (currentMediaId != null && queue.isNotEmpty()) {
                     val targetIndex = queue.indexOfFirst { it.id == currentMediaId }
                     if (targetIndex >= 0 && targetIndex != state.playbackQueueIndex) {
+                        // A playlist transition can replace the current Media3 item
+                        // without the polling observer ever seeing STATE_ENDED.
+                        // In that case the outgoing track is complete only if its
+                        // last observed position was at the end of its duration.
+                        val outgoingSong = state.nowPlayingSong
+                        if (
+                            outgoingSong != null &&
+                            outgoingSong.id != lastCompletedSongId &&
+                            PlaybackStatePolicy.wasTrackNaturallyCompleted(
+                                previousPositionMs = state.nowPlayingPositionMs,
+                                previousDurationMs = state.nowPlayingDurationMs,
+                            )
+                        ) {
+                            lastCompletedSongId = outgoingSong.id
+                            recordTrackAccountedFor(outgoingSong, "PLAYED")
+                        }
+
                         val newSong = queue[targetIndex]
                         newState = newState.copy(
                             playbackQueueIndex = targetIndex,
