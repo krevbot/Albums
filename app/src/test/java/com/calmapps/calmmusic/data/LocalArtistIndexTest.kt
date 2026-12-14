@@ -103,7 +103,7 @@ class LocalArtistIndexTest {
     }
 
     @Test
-    fun missingArtistSortNameIgnoresLeadingArticles() {
+    fun missingArtistSortNameIgnoresLeadingTheOnly() {
         assertEquals("beatles", artistSortKey(null, "The Beatles"))
         assertEquals("eagles", artistSortKey(null, "The Eagles"))
         assertEquals("who", artistSortKey(null, "The Who"))
