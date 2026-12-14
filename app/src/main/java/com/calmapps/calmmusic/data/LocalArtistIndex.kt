@@ -42,15 +42,20 @@ internal fun buildLocalArtistEntities(
             ?.takeIf { it.isNotBlank() }
             ?: "$sourceType:${normalizedName.lowercase()}"
 
-        artistsById.putIfAbsent(
-            normalizedId,
+        val normalizedSortName = sortName?.trim()?.takeIf { it.isNotEmpty() }
+        val existing = artistsById[normalizedId]
+        artistsById[normalizedId] = if (existing == null) {
             ArtistEntity(
                 id = normalizedId,
                 name = normalizedName,
                 sourceType = sourceType,
-                artistSortName = sortName?.trim()?.takeIf { it.isNotEmpty() },
-            ),
-        )
+                artistSortName = normalizedSortName,
+            )
+        } else if (existing.artistSortName.isNullOrBlank() && normalizedSortName != null) {
+            existing.copy(artistSortName = normalizedSortName)
+        } else {
+            existing
+        }
     }
 
     albums.forEach { album ->
@@ -72,4 +77,18 @@ internal fun buildLocalArtistEntities(
     }
 
     return artistsById.values.toList()
+}
+
+/**
+ * Uses the explicit MusicBrainz/Picard sort tag when available. Without one,
+ * ignore leading English articles so "The Beatles" sorts under B.
+ */
+internal fun artistSortKey(sortName: String?, displayName: String): String {
+    val preferred = sortName?.trim()?.takeIf { it.isNotEmpty() } ?: displayName.trim()
+    val withoutLeadingArticle = if (sortName.isNullOrBlank()) {
+        preferred.replace(Regex("^(?i)(the|a|an)\\s+"), "")
+    } else {
+        preferred
+    }
+    return withoutLeadingArticle.lowercase()
 }
