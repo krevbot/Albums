@@ -15,8 +15,9 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         PlaylistEntity::class,
         PlaylistTrackEntity::class,
         AlbumPlayHistoryEntity::class,
+        AlbumTrackProgressEntity::class,
     ],
-    version = 12,
+    version = 13,
     exportSchema = false,
 )
 abstract class CalmMusicDatabase : RoomDatabase() {
@@ -26,6 +27,7 @@ abstract class CalmMusicDatabase : RoomDatabase() {
     abstract fun artistDao(): ArtistDao
     abstract fun playlistDao(): PlaylistDao
     abstract fun albumPlayHistoryDao(): AlbumPlayHistoryDao
+    abstract fun albumTrackProgressDao(): AlbumTrackProgressDao
 
     companion object {
         @Volatile
@@ -74,6 +76,23 @@ abstract class CalmMusicDatabase : RoomDatabase() {
             }
         }
 
+        private val MIGRATION_12_13 = object : Migration(12, 13) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS album_track_progress (" +
+                        "trackId TEXT NOT NULL, " +
+                        "albumId TEXT NOT NULL, " +
+                        "completionType TEXT NOT NULL, " +
+                        "completedAtMillis INTEGER NOT NULL, " +
+                        "PRIMARY KEY(trackId))"
+                )
+                db.execSQL("CREATE INDEX IF NOT EXISTS index_album_track_progress_albumId ON album_track_progress(albumId)")
+                // Previous history recorded a timestamp after any single track.
+                // Clear those timestamps so the new all-tracks rule starts cleanly.
+                db.execSQL("DELETE FROM album_play_history")
+            }
+        }
+
         fun getDatabase(context: Context): CalmMusicDatabase {
             return INSTANCE ?: synchronized(this) {
                 val instance = Room.databaseBuilder(
@@ -81,7 +100,7 @@ abstract class CalmMusicDatabase : RoomDatabase() {
                     CalmMusicDatabase::class.java,
                     "calmmusic.db",
                 )
-                    .addMigrations(MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11, MIGRATION_11_12)
+                    .addMigrations(MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11, MIGRATION_11_12, MIGRATION_12_13)
                     .fallbackToDestructiveMigration()
                     .build()
                 INSTANCE = instance
