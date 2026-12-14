@@ -1085,6 +1085,10 @@ class CalmMusicViewModel(
         localPlaybackMonitorJob?.cancel()
         localPlaybackMonitorJob = viewModelScope.launch {
             var lastYouTubeQueueIndex: Int? = null
+            var historyTrackedSongId: String? = null
+            var historyPlayedMillis = 0L
+            var historyRecordedForTrack = false
+            var historyLastTickMillis = SystemClock.elapsedRealtime()
             val fastIntervalMs = 200L
             val slowIntervalMs = 2000L
 
@@ -1107,6 +1111,28 @@ class CalmMusicViewModel(
                 val duration = controller.duration
                 val playbackState = controller.playbackState
                 val isBufferingNow = !isLocalFile && playbackState == Player.STATE_BUFFERING
+
+                // Count meaningful listening from Media3's live playback state,
+                // not the asynchronously mirrored UI state. The latter can lag
+                // during queue transitions and pause/resume updates.
+                val historyNow = SystemClock.elapsedRealtime()
+                if (currentSong?.id != historyTrackedSongId) {
+                    historyTrackedSongId = currentSong?.id
+                    historyPlayedMillis = 0L
+                    historyRecordedForTrack = false
+                    historyLastTickMillis = historyNow
+                } else {
+                    val elapsed = (historyNow - historyLastTickMillis).coerceIn(0L, fastIntervalMs * 2)
+                    historyLastTickMillis = historyNow
+                    if (isLocalFile && isPlaying && currentSong != null && !historyRecordedForTrack) {
+                        historyPlayedMillis += elapsed
+                        val threshold = albumPlayHistoryThresholdMs(currentSong.durationMillis)
+                        if (threshold != null && historyPlayedMillis >= threshold) {
+                            historyRecordedForTrack = true
+                            recordTrackAccountedFor(currentSong, "PLAYED")
+                        }
+                    }
+                }
 
                 var newState = state.copy(
                     isPlaybackPlaying = isPlaying,
@@ -1575,7 +1601,6 @@ class CalmMusicViewModel(
     }
 
     init {
-        startAlbumPlayHistoryTracking()
         viewModelScope.launch {
             withContext(Dispatchers.IO) {
                 libraryRepository.ingestAppDownloadsIfMissing()
