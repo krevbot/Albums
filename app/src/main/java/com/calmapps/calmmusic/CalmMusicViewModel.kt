@@ -17,6 +17,7 @@ import androidx.media3.session.MediaController
 import com.apple.android.music.playback.model.PlaybackRepeatMode
 import com.calmapps.calmmusic.data.AlbumEntity
 import com.calmapps.calmmusic.data.AlbumPlayHistoryEntity
+import com.calmapps.calmmusic.data.AlbumTrackProgressEntity
 import com.calmapps.calmmusic.data.ArtistEntity
 import com.calmapps.calmmusic.data.albumPlayHistoryThresholdMs
 import com.calmapps.calmmusic.data.ArtistWithCounts
@@ -46,6 +47,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlin.math.abs
 
@@ -66,6 +69,8 @@ class CalmMusicViewModel(
     private val artistDao by lazy { database.artistDao() }
     private val playlistDao by lazy { database.playlistDao() }
     private val albumPlayHistoryDao by lazy { database.albumPlayHistoryDao() }
+    private val albumTrackProgressDao by lazy { database.albumTrackProgressDao() }
+    private val albumProgressMutex = Mutex()
     private val libraryRepository: LibraryRepository by lazy { LibraryRepository(app) }
     private val nowPlayingStorage: NowPlayingStorage by lazy { app.nowPlayingStorage }
 
@@ -99,16 +104,14 @@ class CalmMusicViewModel(
     val playbackState: StateFlow<PlaybackState> = _playbackState
 
     /**
-     * Tracks real playback time for the current song. A track contributes to
-     * its album's Last Played timestamp only after it passes a meaningful-play
-     * threshold. This is independent of Last.fm connectivity and scrobbling.
+     * Accumulates meaningful listening time for the current track. Album history
+     * is updated only when every track is either meaningfully played or skipped.
      */
     private fun startAlbumPlayHistoryTracking() {
         if (albumPlayHistoryJob?.isActive == true) return
 
         albumPlayHistoryJob = viewModelScope.launch {
             var trackedSongId: String? = null
-            var trackedAlbumId: String? = null
             var playedMillis = 0L
             var recordedForCurrentTrack = false
             var lastTickElapsedMillis = SystemClock.elapsedRealtime()
@@ -120,7 +123,6 @@ class CalmMusicViewModel(
 
                 if (song?.id != trackedSongId) {
                     trackedSongId = song?.id
-                    trackedAlbumId = song?.let(::albumHistoryKey)
                     playedMillis = 0L
                     recordedForCurrentTrack = false
                     lastTickElapsedMillis = now
@@ -128,44 +130,67 @@ class CalmMusicViewModel(
                     val elapsed = (now - lastTickElapsedMillis).coerceIn(0L, 2_000L)
                     lastTickElapsedMillis = now
 
-                    if (
-                        state.isPlaybackPlaying &&
-                        song != null &&
-                        trackedAlbumId != null &&
-                        !recordedForCurrentTrack
-                    ) {
+                    if (state.isPlaybackPlaying && song != null && !recordedForCurrentTrack) {
                         playedMillis += elapsed
                         val threshold = albumPlayHistoryThresholdMs(song.durationMillis)
                         if (threshold != null && playedMillis >= threshold) {
                             recordedForCurrentTrack = true
-                            recordAlbumPlayed(trackedAlbumId)
+                            recordTrackAccountedFor(song, "PLAYED")
                         }
                     }
                 }
-
-                kotlinx.coroutines.delay(1_000L)
+                delay(1_000L)
             }
         }
     }
 
-    private fun recordAlbumPlayed(albumId: String) {
-        val playedAt = System.currentTimeMillis()
+    /**
+     * A manual Next marks the outgoing track as skipped; a natural end or
+     * meaningful listening marks it played. Progress persists across sessions.
+     */
+    private fun recordTrackAccountedFor(song: SongUiModel, completionType: String) {
+        val albumId = albumHistoryKey(song) ?: return
         viewModelScope.launch {
-            try {
-                withContext(Dispatchers.IO) {
-                    albumPlayHistoryDao.upsert(
-                        AlbumPlayHistoryEntity(
-                            albumId = albumId,
-                            lastPlayedAtMillis = playedAt,
-                        ),
-                    )
+            albumProgressMutex.withLock {
+                try {
+                    withContext(Dispatchers.IO) {
+                        albumTrackProgressDao.upsert(
+                            AlbumTrackProgressEntity(
+                                trackId = song.id,
+                                albumId = albumId,
+                                completionType = completionType,
+                                completedAtMillis = System.currentTimeMillis(),
+                            ),
+                        )
+
+                        val albumTracks = if (!song.albumId.isNullOrBlank()) {
+                            songDao.getSongsByAlbumId(song.albumId)
+                        } else {
+                            songDao.getAllSongs().filter {
+                                it.album?.trim()?.equals(song.album?.trim(), ignoreCase = true) == true &&
+                                    it.artist.trim().equals(song.artist.trim(), ignoreCase = true)
+                            }
+                        }
+                        val expectedTrackIds = albumTracks.map { it.id }.toSet().ifEmpty { setOf(song.id) }
+                        val completedTrackIds = albumTrackProgressDao.getCompletedTrackIds(albumId).toSet()
+
+                        if (completedTrackIds.containsAll(expectedTrackIds)) {
+                            val playedAt = System.currentTimeMillis()
+                            albumPlayHistoryDao.upsert(
+                                AlbumPlayHistoryEntity(albumId = albumId, lastPlayedAtMillis = playedAt),
+                            )
+                            albumTrackProgressDao.deleteForAlbum(albumId)
+                            withContext(Dispatchers.Main) {
+                                _libraryAlbums.value = _libraryAlbums.value.map { album ->
+                                    if (album.id == albumId) album.copy(lastPlayedAtMillis = playedAt) else album
+                                }
+                                _libraryRefreshTrigger.value += 1
+                            }
+                        }
+                    }
+                } catch (_: Exception) {
+                    // Listening history must never interrupt playback.
                 }
-                _libraryAlbums.value = _libraryAlbums.value.map { album ->
-                    if (album.id == albumId) album.copy(lastPlayedAtMillis = playedAt) else album
-                }
-                _libraryRefreshTrigger.value += 1
-            } catch (_: Exception) {
-                // Listening history must never interrupt playback.
             }
         }
     }
@@ -728,7 +753,7 @@ class CalmMusicViewModel(
         startPlaybackFromQueue(shuffledQueue, 0, isNewQueue = false, localController = localController)
     }
 
-    fun playNextInQueue(localController: MediaController?) {
+    fun playNextInQueue(localController: MediaController?, countCurrentAsSkipped: Boolean = true) {
         val state = _playbackState.value
         val queue = state.playbackQueue
         if (queue.isEmpty()) return
@@ -742,6 +767,8 @@ class CalmMusicViewModel(
             state.repeatMode == RepeatMode.ONE -> currentIndex
             else -> return
         }
+
+        if (countCurrentAsSkipped) state.nowPlayingSong?.let { recordTrackAccountedFor(it, "SKIPPED") }
 
         val nextSong = queue[targetIndex]
         val shouldShowBuffering = nextSong.sourceType != "LOCAL_FILE" && nextSong.sourceType != "YOUTUBE_DOWNLOAD"
@@ -1108,6 +1135,7 @@ class CalmMusicViewModel(
                     val songId = currentSong.id
                     if (songId != lastCompletedSongId) {
                         lastCompletedSongId = songId
+                        recordTrackAccountedFor(currentSong, "PLAYED")
 
                         val currentIndex = state.playbackQueueIndex
 
@@ -1126,7 +1154,7 @@ class CalmMusicViewModel(
                                 }
                                 hasNext -> {
                                     didAutoAdvance = true
-                                    playNextInQueue(controller)
+                                    playNextInQueue(controller, countCurrentAsSkipped = false)
                                 }
                                 !hasNext && hasMultiple && state.repeatMode == RepeatMode.QUEUE -> {
                                     didAutoAdvance = true
