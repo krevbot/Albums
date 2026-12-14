@@ -294,10 +294,12 @@ object LocalMusicScanner {
                         val albumArtistSort = sequenceOf(
                             tag.getFirst("ALBUMARTISTSORT"),
                             tag.getFirst("ALBUM ARTIST SORT"),
+                            tag.getFirst("ALBUM ARTIST SORT ORDER"),
                         ).firstOrNull { !it.isNullOrBlank() }
                         val artistSort = sequenceOf(
                             tag.getFirst("ARTISTSORT"),
                             tag.getFirst("ARTIST SORT"),
+                            tag.getFirst("ARTIST SORT ORDER"),
                         ).firstOrNull { !it.isNullOrBlank() }
                         if (!albumArtistSort.isNullOrBlank()) {
                             meta = meta.copy(albumArtistSortName = albumArtistSort.normalizeTagString())
