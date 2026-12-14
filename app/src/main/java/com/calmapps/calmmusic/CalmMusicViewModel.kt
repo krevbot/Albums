@@ -3,6 +3,7 @@ package com.calmapps.calmmusic
 import android.app.Application
 import android.net.Uri
 import android.os.SystemClock
+import android.util.Log
 import androidx.annotation.OptIn
 import androidx.documentfile.provider.DocumentFile
 import androidx.lifecycle.AndroidViewModel
@@ -190,8 +191,14 @@ class CalmMusicViewModel(
                             }
                         }
                     }
-                } catch (_: Exception) {
-                    // Listening history must never interrupt playback.
+                } catch (error: Exception) {
+                    // Keep playback uninterrupted, but retain enough diagnostics
+                    // to identify why a track failed to count toward its album.
+                    Log.e(
+                        "AlbumPlayHistory",
+                        "Could not account for trackId=${song.id}, albumId=${albumId}, type=${completionType}",
+                        error,
+                    )
                 }
             }
         }
