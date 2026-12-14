@@ -20,6 +20,8 @@ import java.io.FileOutputStream
 data class ScannedLocalAudio(
     val song: SongEntity,
     val albumArtist: String?,
+    val albumArtistSortName: String?,
+    val artistSortName: String?,
 )
 
 object LocalMusicScanner {
@@ -222,13 +224,15 @@ object LocalMusicScanner {
             genreMetadataVersion = GENRE_METADATA_VERSION,
         )
 
-        return ScannedLocalAudio(song, explicitAlbumArtist)
+        return ScannedLocalAudio(song, explicitAlbumArtist, meta.albumArtistSortName, meta.artistSortName)
     }
 
     private data class LocalMetadata(
         val title: String?,
         val artist: String?,
         val albumArtist: String?,
+        val albumArtistSortName: String?,
+        val artistSortName: String?,
         val album: String?,
         val discNumber: Int?,
         val trackNumber: Int?,
@@ -258,6 +262,8 @@ object LocalMusicScanner {
                 title = rawTitle.normalizeTagString(),
                 artist = rawArtist.normalizeTagString(),
                 albumArtist = rawAlbumArtist.normalizeTagString(),
+                albumArtistSortName = null,
+                artistSortName = null,
                 album = rawAlbum.normalizeTagString(),
                 discNumber = discStr?.substringBefore('/')?.trim()?.toIntOrNull(),
                 trackNumber = trackStr?.substringBefore('/')?.trim()?.toIntOrNull(),
@@ -267,7 +273,7 @@ object LocalMusicScanner {
                 lyrics = null,
             )
         } catch (_: Exception) {
-            LocalMetadata(null, null, null, null, null, null, null, null, null, null)
+            LocalMetadata(null, null, null, null, null, null, null, null, null, null, null, null)
         } finally {
             try {
                 retriever.release()
@@ -275,7 +281,7 @@ object LocalMusicScanner {
             }
         }
 
-        if (meta.albumArtist.isNullOrBlank() || meta.genre.isNullOrBlank() || meta.lyrics.isNullOrBlank()) {
+        if (meta.albumArtist.isNullOrBlank() || meta.albumArtistSortName.isNullOrBlank() || meta.artistSortName.isNullOrBlank() || meta.genre.isNullOrBlank() || meta.lyrics.isNullOrBlank()) {
             val tempFile = copyUriToTempFile(context, uri)
             if (tempFile != null) {
                 try {
@@ -285,6 +291,21 @@ object LocalMusicScanner {
                     val tag = audioFile.tag
                     if (tag != null) {
                         val deepAlbumArtist = tag.getFirst(FieldKey.ALBUM_ARTIST)
+                        val albumArtistSort = sequenceOf(
+                            tag.getFirst("ALBUMARTISTSORT"),
+                            tag.getFirst("ALBUM ARTIST SORT"),
+                        ).firstOrNull { !it.isNullOrBlank() }
+                        val artistSort = sequenceOf(
+                            tag.getFirst("ARTISTSORT"),
+                            tag.getFirst("ARTIST SORT"),
+                        ).firstOrNull { !it.isNullOrBlank() }
+                        if (!albumArtistSort.isNullOrBlank()) {
+                            meta = meta.copy(albumArtistSortName = albumArtistSort.normalizeTagString())
+                        }
+                        if (!artistSort.isNullOrBlank()) {
+                            meta = meta.copy(artistSortName = artistSort.normalizeTagString())
+                        }
+
 
                         if (!deepAlbumArtist.isNullOrBlank()) {
                             meta = meta.copy(albumArtist = deepAlbumArtist.normalizeTagString())
