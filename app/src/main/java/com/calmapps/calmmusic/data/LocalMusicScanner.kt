@@ -26,7 +26,7 @@ data class ScannedLocalAudio(
 
 object LocalMusicScanner {
     private const val TAG = "LocalMusicScanner"
-    private const val GENRE_METADATA_VERSION = 7
+    private const val GENRE_METADATA_VERSION = 8
     private val AUDIO_EXTENSIONS = setOf("mp3", "m4a", "aac", "flac", "wav", "ogg", "mp4", "opus")
 
     /**
