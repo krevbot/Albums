@@ -1542,9 +1542,13 @@ class CalmMusicViewModel(
                     name = primary.name,
                     songCount = totalSongCount,
                     albumCount = totalAlbumCount,
+                    sortName = primary.artistSortName,
                 )
             }
-            .sortedBy { it.name.lowercase() }
+            .sortedBy { artist ->
+                val preferredSortName = artist.sortName?.takeIf { it.isNotBlank() } ?: artist.name
+                preferredSortName.trim().replace(Regex("^(?i)(the|a|an)\\s+"), "").lowercase()
+            }
     }
 
     override fun onCleared() {
