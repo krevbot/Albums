@@ -20,8 +20,8 @@ import java.io.FileOutputStream
 data class ScannedLocalAudio(
     val song: SongEntity,
     val albumArtist: String?,
-    val albumArtistSortName: String?,
-    val artistSortName: String?,
+    val albumArtistSortName: String? = null,
+    val artistSortName: String? = null,
 )
 
 object LocalMusicScanner {
