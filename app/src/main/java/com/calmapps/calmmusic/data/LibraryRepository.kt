@@ -114,6 +114,7 @@ class LibraryRepository(
                                         artist = artistName,
                                         sourceType = entity.sourceType,
                                         artistId = albumArtistId,
+                                        artistSortName = wrapper.albumArtistSortName,
                                     )
                                 }
                                 .distinctBy { it.first }
@@ -126,6 +127,8 @@ class LibraryRepository(
                                 .map { audio ->
                                     LooseLocalArtist(
                                         albumArtist = audio.albumArtist,
+                                        albumArtistSortName = audio.albumArtistSortName,
+                                        artistSortName = audio.artistSortName,
                                         trackArtist = audio.song.artist,
                                         sourceType = audio.song.sourceType,
                                     )
@@ -268,6 +271,7 @@ class LibraryRepository(
                     name = artist.name,
                     songCount = artist.songCount,
                     albumCount = artist.albumCount,
+                    sortName = artist.artistSortName,
                 )
             }
 
