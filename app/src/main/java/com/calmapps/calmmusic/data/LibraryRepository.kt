@@ -114,7 +114,7 @@ class LibraryRepository(
                                         artist = artistName,
                                         sourceType = entity.sourceType,
                                         artistId = albumArtistId,
-                                        artistSortName = wrapper.albumArtistSortName,
+                                        artistSortName = wrapper.albumArtistSortName ?: existingAlbumsMap[id]?.artistSortName,
                                     )
                                 }
                                 .distinctBy { it.first }
