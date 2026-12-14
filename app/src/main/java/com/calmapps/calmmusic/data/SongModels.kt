@@ -52,13 +52,15 @@ data class AlbumEntity(
     val artist: String?,
     val sourceType: String,
     val artistId: String? = null,
+    val artistSortName: String? = null,
 )
 
 @Entity(tableName = "artists")
 data class ArtistEntity(
     @PrimaryKey val id: String,
     val name: String,
-    val sourceType: String, // <--- Ensure this parameter exists
+    val sourceType: String,
+    val artistSortName: String? = null,
 )
 
 data class ArtistWithCounts(
