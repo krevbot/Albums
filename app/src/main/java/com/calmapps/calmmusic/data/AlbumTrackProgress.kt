@@ -34,3 +34,9 @@ interface AlbumTrackProgressDao {
     @Query("DELETE FROM album_track_progress WHERE albumId = :albumId")
     suspend fun deleteForAlbum(albumId: String)
 }
+
+/** True only when every known album track has been played or skipped. */
+fun isAlbumCompletionSatisfied(
+    expectedTrackIds: Set<String>,
+    completedTrackIds: Set<String>,
+): Boolean = expectedTrackIds.isNotEmpty() && completedTrackIds.containsAll(expectedTrackIds)
