@@ -96,4 +96,19 @@ class LocalArtistIndexTest {
 
         assertEquals(emptyList<ArtistEntity>(), buildLocalArtistEntities(albums, emptyList()))
     }
+    @Test
+    fun explicitArtistSortNameIsUsedAsProvided() {
+        assertEquals("beatles, the", artistSortKey("Beatles, The", "The Beatles"))
+        assertEquals("beatles", artistSortKey("Beatles", "The Beatles"))
+    }
+
+    @Test
+    fun missingArtistSortNameIgnoresLeadingArticles() {
+        assertEquals("beatles", artistSortKey(null, "The Beatles"))
+        assertEquals("eagles", artistSortKey(null, "The Eagles"))
+        assertEquals("who", artistSortKey(null, "The Who"))
+        assertEquals("a perfect circle", artistSortKey(null, "A Perfect Circle"))
+    }
+
+
 }
