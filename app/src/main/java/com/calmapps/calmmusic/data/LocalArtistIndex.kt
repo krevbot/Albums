@@ -8,6 +8,8 @@ package com.calmapps.calmmusic.data
  */
 internal data class LooseLocalArtist(
     val albumArtist: String?,
+    val albumArtistSortName: String?,
+    val artistSortName: String?,
     val trackArtist: String,
     val sourceType: String,
 )
@@ -29,7 +31,7 @@ internal fun buildLocalArtistEntities(
 ): List<ArtistEntity> {
     val artistsById = linkedMapOf<String, ArtistEntity>()
 
-    fun addArtist(name: String?, id: String?, sourceType: String) {
+    fun addArtist(name: String?, sortName: String?, id: String?, sourceType: String) {
         val normalizedName = name
             ?.trim()
             ?.replace(Regex("\\s+"), " ")
@@ -46,6 +48,7 @@ internal fun buildLocalArtistEntities(
                 id = normalizedId,
                 name = normalizedName,
                 sourceType = sourceType,
+                artistSortName = sortName?.trim()?.takeIf { it.isNotEmpty() },
             ),
         )
     }
@@ -53,6 +56,7 @@ internal fun buildLocalArtistEntities(
     albums.forEach { album ->
         addArtist(
             name = album.artist,
+            sortName = album.artistSortName,
             id = album.artistId,
             sourceType = album.sourceType,
         )
@@ -61,6 +65,7 @@ internal fun buildLocalArtistEntities(
     looseTracks.forEach { track ->
         addArtist(
             name = track.albumArtist?.takeIf { it.isNotBlank() } ?: track.trackArtist,
+            sortName = track.albumArtistSortName?.takeIf { track.albumArtist?.isNotBlank() == true } ?: track.artistSortName,
             id = null,
             sourceType = track.sourceType,
         )
