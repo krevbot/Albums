@@ -74,4 +74,44 @@ class PlaybackStatePolicyTest {
             )
         )
     }
+    @Test
+    fun naturalCompletionIsRecognizedNearEndOfPreviousTrack() {
+        assertTrue(
+            PlaybackStatePolicy.wasTrackNaturallyCompleted(
+                previousPositionMs = 239_000L,
+                previousDurationMs = 240_000L,
+            )
+        )
+    }
+
+    @Test
+    fun naturalCompletionAllowsSmallPositionPollingGap() {
+        assertTrue(
+            PlaybackStatePolicy.wasTrackNaturallyCompleted(
+                previousPositionMs = 238_100L,
+                previousDurationMs = 240_000L,
+            )
+        )
+    }
+
+    @Test
+    fun manualSkipWellBeforeTrackEndIsNotNaturalCompletion() {
+        assertFalse(
+            PlaybackStatePolicy.wasTrackNaturallyCompleted(
+                previousPositionMs = 90_000L,
+                previousDurationMs = 240_000L,
+            )
+        )
+    }
+
+    @Test
+    fun unknownOrZeroDurationIsNotNaturalCompletion() {
+        assertFalse(
+            PlaybackStatePolicy.wasTrackNaturallyCompleted(
+                previousPositionMs = 10_000L,
+                previousDurationMs = 0L,
+            )
+        )
+    }
+
 }
