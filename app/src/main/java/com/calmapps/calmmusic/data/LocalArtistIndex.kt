@@ -8,8 +8,8 @@ package com.calmapps.calmmusic.data
  */
 internal data class LooseLocalArtist(
     val albumArtist: String?,
-    val albumArtistSortName: String?,
-    val artistSortName: String?,
+    val albumArtistSortName: String? = null,
+    val artistSortName: String? = null,
     val trackArtist: String,
     val sourceType: String,
 )
