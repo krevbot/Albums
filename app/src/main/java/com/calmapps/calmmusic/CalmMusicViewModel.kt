@@ -1546,11 +1546,9 @@ class CalmMusicViewModel(
                     sortName = primary.artistSortName,
                 )
             }
-            .sortedWith(
-                compareBy(String.CASE_INSENSITIVE_ORDER) { artist ->
-                    artistSortKey(artist.sortName, artist.name)
-                }.thenBy(String.CASE_INSENSITIVE_ORDER) { it.name },
-            )
+            .sortedBy { artist ->
+                artistSortKey(artist.sortName, artist.name)
+            }
     }
 
     override fun onCleared() {
