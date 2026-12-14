@@ -86,7 +86,7 @@ internal fun buildLocalArtistEntities(
 internal fun artistSortKey(sortName: String?, displayName: String): String {
     val preferred = sortName?.trim()?.takeIf { it.isNotEmpty() } ?: displayName.trim()
     val withoutLeadingArticle = if (sortName.isNullOrBlank()) {
-        preferred.replace(Regex("(?i)^(the|a|an)\\s+"), "")
+        preferred.replace(Regex("(?i)^the\\s+"), "")
     } else {
         preferred
     }
