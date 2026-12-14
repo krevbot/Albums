@@ -69,6 +69,7 @@ data class ArtistWithCounts(
     val sourceType: String,
     val songCount: Int,
     val albumCount: Int,
+    val artistSortName: String? = null,
 )
 
 @Dao
@@ -131,7 +132,7 @@ interface ArtistDao {
     suspend fun getAllArtists(): List<ArtistEntity>
 
     @Query(
-        "SELECT a.id, a.name, a.sourceType, " +
+        "SELECT a.id, a.name, a.sourceType, a.artistSortName, " +
                 "COUNT(DISTINCT s.id) AS songCount, " +
                 "COUNT(DISTINCT al.id) AS albumCount " +
                 "FROM artists a " +
