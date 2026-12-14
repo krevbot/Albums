@@ -27,6 +27,7 @@ data class ArtistUiModel(
     val name: String,
     val songCount: Int,
     val albumCount: Int,
+    val sortName: String? = null,
 )
 
 @Composable
