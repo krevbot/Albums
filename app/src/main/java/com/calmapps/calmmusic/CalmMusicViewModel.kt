@@ -19,6 +19,7 @@ import com.calmapps.calmmusic.data.AlbumEntity
 import com.calmapps.calmmusic.data.AlbumPlayHistoryEntity
 import com.calmapps.calmmusic.data.AlbumTrackProgressEntity
 import com.calmapps.calmmusic.data.isAlbumCompletionSatisfied
+import com.calmapps.calmmusic.data.artistSortKey
 import com.calmapps.calmmusic.data.ArtistEntity
 import com.calmapps.calmmusic.data.albumPlayHistoryThresholdMs
 import com.calmapps.calmmusic.data.ArtistWithCounts
@@ -1545,10 +1546,11 @@ class CalmMusicViewModel(
                     sortName = primary.artistSortName,
                 )
             }
-            .sortedBy { artist ->
-                val preferredSortName = artist.sortName?.takeIf { it.isNotBlank() } ?: artist.name
-                preferredSortName.trim().replace(Regex("^(?i)(the|a|an)\\s+"), "").lowercase()
-            }
+            .sortedWith(
+                compareBy(String.CASE_INSENSITIVE_ORDER) { artist ->
+                    artistSortKey(artist.sortName, artist.name)
+                }.thenBy(String.CASE_INSENSITIVE_ORDER) { it.name },
+            )
     }
 
     override fun onCleared() {
