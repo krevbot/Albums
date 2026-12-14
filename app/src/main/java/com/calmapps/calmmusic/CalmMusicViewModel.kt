@@ -18,6 +18,7 @@ import com.apple.android.music.playback.model.PlaybackRepeatMode
 import com.calmapps.calmmusic.data.AlbumEntity
 import com.calmapps.calmmusic.data.AlbumPlayHistoryEntity
 import com.calmapps.calmmusic.data.AlbumTrackProgressEntity
+import com.calmapps.calmmusic.data.isAlbumCompletionSatisfied
 import com.calmapps.calmmusic.data.ArtistEntity
 import com.calmapps.calmmusic.data.albumPlayHistoryThresholdMs
 import com.calmapps.calmmusic.data.ArtistWithCounts
@@ -174,7 +175,7 @@ class CalmMusicViewModel(
                         val expectedTrackIds = albumTracks.map { it.id }.toSet().ifEmpty { setOf(song.id) }
                         val completedTrackIds = albumTrackProgressDao.getCompletedTrackIds(albumId).toSet()
 
-                        if (completedTrackIds.containsAll(expectedTrackIds)) {
+                        if (isAlbumCompletionSatisfied(expectedTrackIds, completedTrackIds)) {
                             val playedAt = System.currentTimeMillis()
                             albumPlayHistoryDao.upsert(
                                 AlbumPlayHistoryEntity(albumId = albumId, lastPlayedAtMillis = playedAt),
