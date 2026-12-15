@@ -466,6 +466,10 @@ class CalmMusicViewModel(
             val albumEntities = relatedArtistIds
                 .flatMap { id -> albumDao.getAlbumsByArtistId(id) }
                 .distinctBy { it.id }
+            // Artist pages must use the same persisted history table as the main Albums list.
+            val lastPlayedAtByAlbumId = albumPlayHistoryDao.getAll().associate {
+                it.albumId to it.lastPlayedAtMillis
+            }
 
             val songs = songEntities.map { entity ->
                 SongUiModel(
@@ -512,6 +516,8 @@ class CalmMusicViewModel(
                         artist = primary.artist,
                         sourceType = primary.sourceType,
                         releaseYear = albumIdToYear[primary.id],
+                        lastPlayedAtMillis = lastPlayedAtByAlbumId[primary.id]
+                            ?: duplicates.firstNotNullOfOrNull { lastPlayedAtByAlbumId[it.id] },
                     )
                 }
                 .sortedWith(
