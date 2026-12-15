@@ -1417,6 +1417,16 @@ fun CalmMusic(app: CalmMusic) {
                                     startPlaybackFromQueue(queue, 0)
                                 }
                             },
+                            onShuffleLeastRecentlyPlayedAlbumsClick = {
+                                val history = libraryAlbums.mapNotNull { album ->
+                                    album.lastPlayedAtMillis?.let { album.id to it }
+                                }.toMap()
+                                // genreSongs already contains every track from each matching album.
+                                val queue = buildLeastRecentlyPlayedAlbumShuffleQueue(genreSongs, history)
+                                if (queue.isNotEmpty()) {
+                                    startPlaybackFromQueue(queue, 0)
+                                }
+                            },
                         )
                     }
                 }
