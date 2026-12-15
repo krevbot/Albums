@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Shuffle
+import androidx.compose.material.icons.outlined.AccessTime
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -119,6 +120,7 @@ fun GenreDetailsScreen(
     albums: List<AlbumUiModel>,
     onAlbumClick: (AlbumUiModel) -> Unit,
     onShuffleAlbumsClick: () -> Unit,
+    onShuffleLeastRecentlyPlayedAlbumsClick: () -> Unit,
 ) {
     Box(modifier = Modifier.fillMaxSize()) {
         if (albums.isEmpty()) {
@@ -142,16 +144,25 @@ fun GenreDetailsScreen(
                 }
             }
 
-            FloatingActionButtonMMD(
+            Column(
                 modifier = Modifier
                     .align(Alignment.BottomEnd)
                     .padding(16.dp),
-                onClick = onShuffleAlbumsClick,
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+                horizontalAlignment = Alignment.End,
             ) {
-                Icon(
-                    imageVector = Icons.Outlined.Shuffle,
-                    contentDescription = "Shuffle $genreName albums",
-                )
+                FloatingActionButtonMMD(onClick = onShuffleAlbumsClick) {
+                    Icon(
+                        imageVector = Icons.Outlined.Shuffle,
+                        contentDescription = "Shuffle $genreName albums",
+                    )
+                }
+                FloatingActionButtonMMD(onClick = onShuffleLeastRecentlyPlayedAlbumsClick) {
+                    Icon(
+                        imageVector = Icons.Outlined.AccessTime,
+                        contentDescription = "Shuffle $genreName albums by least recently played",
+                    )
+                }
             }
         }
     }
