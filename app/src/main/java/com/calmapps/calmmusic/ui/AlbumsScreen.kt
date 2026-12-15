@@ -146,32 +146,12 @@ fun AlbumsScreen(
             }
 
             else -> {
-                Box(modifier = Modifier.fillMaxSize()) {
-                    val lastAlbumId = sortedAlbums.lastOrNull()?.id
-                    LazyColumnMMD(
-                        contentPadding = PaddingValues(
-                            start = 16.dp,
-                            top = 64.dp,
-                            end = 16.dp,
-                            bottom = 152.dp,
-                        ),
-                    ) {
-                        items(
-                            items = sortedAlbums,
-                            key = { it.id },
-                        ) { album ->
-                            val isLast = album.id == lastAlbumId
-                            AlbumItem(
-                                album = album,
-                                onClick = { onAlbumClick(album) },
-                                showDivider = !isLast,
-                            )
-                        }
-                    }
-
+                Column(modifier = Modifier.fillMaxSize()) {
+                    // Keep the sort control in its own layout row so the scrolling
+                    // album list never passes underneath or collides with it.
                     Row(
                         modifier = Modifier
-                            .align(Alignment.TopStart)
+                            .fillMaxWidth()
                             .padding(start = 8.dp, top = 4.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
@@ -211,24 +191,52 @@ fun AlbumsScreen(
                         }
                     }
 
-                    Column(
+                    Box(
                         modifier = Modifier
-                            .align(Alignment.BottomEnd)
-                            .padding(16.dp),
-                        horizontalAlignment = Alignment.End,
-                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                            .weight(1f)
+                            .fillMaxWidth(),
                     ) {
-                        FloatingActionButtonMMD(onClick = onShuffleAlbumsClick) {
-                            Icon(
-                                imageVector = Icons.Outlined.Shuffle,
-                                contentDescription = "Shuffle albums randomly",
-                            )
+                        val lastAlbumId = sortedAlbums.lastOrNull()?.id
+                        LazyColumnMMD(
+                            contentPadding = PaddingValues(
+                                start = 16.dp,
+                                top = 8.dp,
+                                end = 16.dp,
+                                bottom = 152.dp,
+                            ),
+                        ) {
+                            items(
+                                items = sortedAlbums,
+                                key = { it.id },
+                            ) { album ->
+                                val isLast = album.id == lastAlbumId
+                                AlbumItem(
+                                    album = album,
+                                    onClick = { onAlbumClick(album) },
+                                    showDivider = !isLast,
+                                )
+                            }
                         }
-                        FloatingActionButtonMMD(onClick = onShuffleLeastRecentlyPlayedAlbumsClick) {
-                            Icon(
-                                imageVector = Icons.Outlined.AccessTime,
-                                contentDescription = "Shuffle albums by least recently played",
-                            )
+
+                        Column(
+                            modifier = Modifier
+                                .align(Alignment.BottomEnd)
+                                .padding(16.dp),
+                            horizontalAlignment = Alignment.End,
+                            verticalArrangement = Arrangement.spacedBy(12.dp),
+                        ) {
+                            FloatingActionButtonMMD(onClick = onShuffleAlbumsClick) {
+                                Icon(
+                                    imageVector = Icons.Outlined.Shuffle,
+                                    contentDescription = "Shuffle albums randomly",
+                                )
+                            }
+                            FloatingActionButtonMMD(onClick = onShuffleLeastRecentlyPlayedAlbumsClick) {
+                                Icon(
+                                    imageVector = Icons.Outlined.AccessTime,
+                                    contentDescription = "Shuffle albums by least recently played",
+                                )
+                            }
                         }
                     }
                 }
