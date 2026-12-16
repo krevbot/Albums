@@ -41,6 +41,7 @@ fun ArtistDetailsScreen(
     onPlaySongClick: (SongUiModel, List<SongUiModel>) -> Unit,
     onAddToPlaylistClick: (SongUiModel) -> Unit,
     onAlbumClick: (AlbumUiModel) -> Unit,
+    onShuffleAlbumsClick: (List<SongUiModel>) -> Unit,
     onShuffleSongsClick: (List<SongUiModel>) -> Unit,
 ) {
     var songs by remember { mutableStateOf<List<SongUiModel>>(emptyList()) }
@@ -199,11 +200,14 @@ fun ArtistDetailsScreen(
                 modifier = Modifier
                     .align(Alignment.BottomEnd)
                     .padding(16.dp),
-                onClick = { onShuffleSongsClick(songs) },
+                onClick = {
+                    if (selectedTab == 0) onShuffleAlbumsClick(songs)
+                    else onShuffleSongsClick(songs)
+                },
             ) {
                 Icon(
                     imageVector = Icons.Outlined.Shuffle,
-                    contentDescription = "Shuffle artist songs",
+                    contentDescription = if (selectedTab == 0) "Shuffle artist albums" else "Shuffle artist songs",
                 )
             }
         }
