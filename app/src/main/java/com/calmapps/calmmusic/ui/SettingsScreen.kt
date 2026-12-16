@@ -1,6 +1,7 @@
 package com.calmapps.calmmusic.ui
 
 import android.net.Uri
+import android.provider.DocumentsContract
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -104,7 +105,7 @@ fun SettingsScreen(
                         TextMMD(
                             text = title,
                             // Keep all four settings tabs on a single line on the Kompakt.
-                            fontSize = 14.sp,
+                            fontSize = 12.sp,
                             fontWeight = if (selectedTab == index) FontWeight.Bold else FontWeight.Normal,
                         )
                     },
@@ -793,17 +794,28 @@ fun SettingsScreen(
 }
 
 private fun formatDirectoryPath(uriString: String): String {
-    try {
-        val decoded = Uri.decode(uriString)
-        val marker = "primary:"
-        val index = decoded.indexOf(marker)
-        if (index != -1) {
-            val afterMarker = decoded.substring(index + marker.length)
-            val path = afterMarker.replace("/", " > ")
-            return if (path.isEmpty()) "Primary" else "Primary > $path"
+    return try {
+        val treeDocumentId = DocumentsContract.getTreeDocumentId(Uri.parse(uriString))
+        val separator = treeDocumentId.indexOf(':')
+        if (separator >= 0) {
+            val volumeId = treeDocumentId.substring(0, separator)
+            val relativePath = treeDocumentId.substring(separator + 1)
+            val storageName = if (volumeId.equals("primary", ignoreCase = true)) {
+                "Internal storage"
+            } else {
+                "External storage"
+            }
+            val segments = relativePath.split('/').filter { it.isNotBlank() }
+            (listOf(storageName) + segments).joinToString(" > ")
+        } else {
+            treeDocumentId.replace("/", " > ")
         }
     } catch (e: Exception) {
-        // Fallback
+        // Keep a readable fallback rather than exposing an encoded content URI.
+        Uri.decode(uriString)
+            .substringAfterLast("/tree/")
+            .replace("%3A", ":")
+            .replace("%3a", ":")
+            .replace("/", " > ")
     }
-    return uriString
 }
