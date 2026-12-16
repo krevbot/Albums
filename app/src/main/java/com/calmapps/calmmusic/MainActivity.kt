@@ -1326,6 +1326,10 @@ fun CalmMusic(app: CalmMusic) {
                             selectedAlbum = album
                             navController.navigate(Screen.AlbumDetails.route) { launchSingleTop = true }
                         },
+                        onShuffleAlbumsClick = { songs ->
+                            val queue = buildAlbumShuffleQueue(songs)
+                            if (queue.isNotEmpty()) startPlaybackFromQueue(queue, 0)
+                        },
                         onShuffleSongsClick = { songs ->
                             startShuffledPlaybackFromQueue(songs)
                         },
