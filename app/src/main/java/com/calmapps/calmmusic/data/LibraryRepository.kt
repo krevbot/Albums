@@ -6,6 +6,7 @@ import com.calmapps.calmmusic.CalmMusic
 import com.calmapps.calmmusic.ui.AlbumUiModel
 import com.calmapps.calmmusic.ui.ArtistUiModel
 import com.calmapps.calmmusic.ui.SongUiModel
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import androidx.room.withTransaction
@@ -212,6 +213,8 @@ class LibraryRepository(
                             }
                         }
                         scanSucceeded = true
+                    } catch (cancelled: CancellationException) {
+                        throw cancelled
                     } catch (e: Exception) {
                         error = e.message ?: "Failed to scan local music"
                     }
@@ -288,6 +291,8 @@ class LibraryRepository(
                 errorMessage = error,
                 stats = stats,
             )
+        } catch (cancelled: CancellationException) {
+            throw cancelled
         } catch (e: Exception) {
             val message = e.message ?: "Failed to scan local music"
             return LocalResyncResult(
