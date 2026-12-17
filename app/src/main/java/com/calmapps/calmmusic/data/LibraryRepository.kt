@@ -8,6 +8,8 @@ import com.calmapps.calmmusic.ui.ArtistUiModel
 import com.calmapps.calmmusic.ui.SongUiModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import androidx.room.withTransaction
+import java.io.IOException
 
 /**
  * Repository responsible for performing library-related data work against the
@@ -45,6 +47,7 @@ class LibraryRepository(
     ): LocalResyncResult {
         var error: String? = null
         var stats: LocalResyncStats? = null
+        var scanSucceeded = false
 
         try {
             if (!includeLocal) {
