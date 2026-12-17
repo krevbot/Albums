@@ -54,9 +54,11 @@ class LibraryRepository(
                 onScanProgress(1f)
                 onIngestProgress(0f)
                 withContext(Dispatchers.IO) {
-                    songDao.deleteBySourceType("LOCAL_FILE")
-                    albumDao.deleteBySourceType("LOCAL_FILE")
-                    artistDao.deleteBySourceType("LOCAL_FILE")
+                    database.withTransaction {
+                        songDao.deleteBySourceType("LOCAL_FILE")
+                        albumDao.deleteBySourceType("LOCAL_FILE")
+                        artistDao.deleteBySourceType("LOCAL_FILE")
+                    }
                 }
                 onIngestProgress(1f)
             } else {
@@ -214,11 +216,7 @@ class LibraryRepository(
                         error = e.message ?: "Failed to scan local music"
                     }
                 } else {
-                    withContext(Dispatchers.IO) {
-                        songDao.deleteBySourceType("LOCAL_FILE")
-                        albumDao.deleteBySourceType("LOCAL_FILE")
-                        artistDao.deleteBySourceType("LOCAL_FILE")
-                    }
+                    error = "No music folders are selected. The existing library was left unchanged."
                 }
             }
 
@@ -279,7 +277,9 @@ class LibraryRepository(
                 )
             }
 
-            app.settingsManager.updateLastLocalLibraryScanMillis(System.currentTimeMillis())
+            if (scanSucceeded) {
+                app.settingsManager.updateLastLocalLibraryScanMillis(System.currentTimeMillis())
+            }
 
             return LocalResyncResult(
                 songs = songModels,
