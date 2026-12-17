@@ -11,6 +11,7 @@ import org.jaudiotagger.tag.FieldKey
 import org.jaudiotagger.tag.TagOptionSingleton
 import java.io.File
 import java.io.FileOutputStream
+import java.io.IOException
 
 /**
  * Wrapper for a scanned song that includes metadata not directly stored in [SongEntity],
@@ -54,19 +55,26 @@ object LocalMusicScanner {
         for (uriString in folderUris) {
             val treeUri = try {
                 uriString.toUri()
-            } catch (_: Exception) {
-                continue
+            } catch (error: Exception) {
+                throw IOException("Invalid music folder URI: " + uriString, error)
             }
-            val root = DocumentFile.fromTreeUri(context, treeUri) ?: continue
+            val root = DocumentFile.fromTreeUri(context, treeUri)
+                ?: throw IOException("Unable to open selected music folder: " + uriString)
+            if (!root.exists() || !root.canRead()) {
+                throw IOException("Selected music folder is unavailable or unreadable: " + (root.name ?: uriString))
+            }
             val stack = ArrayDeque<DocumentFile>()
             stack.add(root)
 
             while (stack.isNotEmpty()) {
                 val dir = stack.removeFirst()
+                if (!dir.exists() || !dir.canRead()) {
+                    throw IOException("Unable to read music folder: " + (dir.name ?: dir.uri.toString()))
+                }
                 val children = try {
                     dir.listFiles().toList()
-                } catch (_: Exception) {
-                    emptyList()
+                } catch (error: Exception) {
+                    throw IOException("Failed to list music folder: " + (dir.name ?: dir.uri.toString()), error)
                 }
 
                 for (child in children) {
