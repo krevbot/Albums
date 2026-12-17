@@ -94,6 +94,7 @@ class LibraryRepository(
                         val normalizedLocalEntities = scannedAudio.map { it.song }
 
                         withContext(Dispatchers.IO) {
+                            database.withTransaction {
                             onIngestProgress(0.1f)
 
                             val albumEntities: List<AlbumEntity> = scannedAudio
@@ -142,12 +143,8 @@ class LibraryRepository(
 
                             onIngestProgress(0.2f)
 
-                            if (normalizedLocalEntities.isEmpty() && albumEntities.isEmpty() && uniqueArtists.isEmpty()) {
-                                onIngestProgress(1f)
-                                songDao.deleteBySourceType("LOCAL_FILE")
-                                albumDao.deleteBySourceType("LOCAL_FILE")
-                                artistDao.deleteBySourceType("LOCAL_FILE")
-                                return@withContext
+                            if (normalizedLocalEntities.isEmpty() && existingLocalSongs.isNotEmpty()) {
+                                throw IOException("The scan found no audio files, but the existing library contains " + existingLocalSongs.size + " tracks. Existing data was preserved; check SD card access and try again.")
                             }
 
                             val existingById = existingLocalSongs.associateBy { it.id }
@@ -210,7 +207,9 @@ class LibraryRepository(
                             }
 
                             onIngestProgress(1f)
+                            }
                         }
+                        scanSucceeded = true
                     } catch (e: Exception) {
                         error = e.message ?: "Failed to scan local music"
                     }
