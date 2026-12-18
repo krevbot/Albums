@@ -289,7 +289,10 @@ object LocalMusicScanner {
             }
         }
 
-        // Lyrics are not exposed by MediaMetadataRetriever. Do not force a full-file jaudiotagger\n        // parse for every unchanged audio file just to probe for lyrics; existing lyrics are\n        // preserved below, and deep tag parsing remains available when other metadata is missing.\n        if (meta.albumArtist.isNullOrBlank() || meta.albumArtistSortName.isNullOrBlank() || meta.artistSortName.isNullOrBlank() || meta.genre.isNullOrBlank()) {
+        // Lyrics are not exposed by MediaMetadataRetriever. Do not force a full-file jaudiotagger
+        // parse for every unchanged audio file just to probe for lyrics; existing lyrics are
+        // preserved below, and deep tag parsing remains available when other metadata is missing.
+        if (meta.albumArtist.isNullOrBlank() || meta.albumArtistSortName.isNullOrBlank() || meta.artistSortName.isNullOrBlank() || meta.genre.isNullOrBlank()) {
             val tempFile = copyUriToTempFile(context, uri)
             if (tempFile != null) {
                 try {
