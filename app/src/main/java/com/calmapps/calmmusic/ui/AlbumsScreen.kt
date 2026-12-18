@@ -43,6 +43,7 @@ enum class AlbumSortMode(val label: String) {
     ARTIST("Artist"),
     RECENTLY_PLAYED("Recently played"),
     LEAST_RECENTLY_PLAYED("Least recently played"),
+    RELEASE_YEAR("Release year (newest first)"),
 }
 
 /** UI model for displaying albums in the library. */
@@ -88,6 +89,10 @@ fun AlbumsScreen(
             )
             AlbumSortMode.LEAST_RECENTLY_PLAYED -> albums.sortedWith(
                 compareBy<AlbumUiModel> { it.lastPlayedAtMillis ?: Long.MIN_VALUE }
+                    .thenBy { it.title.lowercase() },
+            )
+            AlbumSortMode.RELEASE_YEAR -> albums.sortedWith(
+                compareByDescending<AlbumUiModel> { it.releaseYear ?: Int.MIN_VALUE }
                     .thenBy { it.title.lowercase() },
             )
         }
