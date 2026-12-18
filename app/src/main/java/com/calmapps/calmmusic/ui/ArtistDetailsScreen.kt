@@ -1,6 +1,5 @@
 package com.calmapps.calmmusic.ui
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -8,11 +7,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Shuffle
-import androidx.compose.material.icons.outlined.AccessTime
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -28,7 +23,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.calmapps.calmmusic.CalmMusicViewModel
-import com.mudita.mmd.components.buttons.FloatingActionButtonMMD
 import com.mudita.mmd.components.lazy.LazyColumnMMD
 import com.mudita.mmd.components.tabs.PrimaryTabRowMMD
 import com.mudita.mmd.components.tabs.TabMMD
@@ -136,6 +130,24 @@ fun ArtistDetailsScreen(
                         }
                     }
 
+                    if (!isLoading && errorMessage == null && songs.isNotEmpty()) {
+                        Box(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp), contentAlignment = Alignment.CenterEnd) {
+                            if (selectedTab == 0 && albums.isNotEmpty()) {
+                                ShuffleActionButtons(
+                                    onShuffleClick = { onShuffleAlbumsClick(songs) },
+                                    onLeastRecentlyPlayedClick = { onShuffleLeastRecentlyPlayedAlbumsClick(songs) },
+                                    shuffleDescription = "Shuffle artist albums",
+                                    leastRecentlyPlayedDescription = "Shuffle artist albums by least recently played",
+                                )
+                            } else if (selectedTab == 1) {
+                                ShuffleActionButtons(
+                                    onShuffleClick = { onShuffleSongsClick(songs) },
+                                    shuffleDescription = "Shuffle artist songs",
+                                )
+                            }
+                        }
+                    }
+
                     if (selectedTab == 0) {
                         // Albums tab
                         LazyColumnMMD(
@@ -197,21 +209,5 @@ fun ArtistDetailsScreen(
             }
         }
 
-        if (!isLoading && errorMessage == null && songs.isNotEmpty()) {
-            if (selectedTab == 0 && albums.isNotEmpty()) {
-                Column(modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp), horizontalAlignment = Alignment.End) {
-                    FloatingActionButtonMMD(onClick = { onShuffleAlbumsClick(songs) }) {
-                        Icon(Icons.Outlined.Shuffle, contentDescription = "Shuffle artist albums")
-                    }
-                    FloatingActionButtonMMD(onClick = { onShuffleLeastRecentlyPlayedAlbumsClick(songs) }) {
-                        Icon(Icons.Outlined.AccessTime, contentDescription = "Shuffle artist albums by least recently played")
-                    }
-                }
-            } else if (selectedTab == 1) {
-                FloatingActionButtonMMD(modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp), onClick = { onShuffleSongsClick(songs) }) {
-                    Icon(Icons.Outlined.Shuffle, contentDescription = "Shuffle artist songs")
-                }
-            }
-        }
     }
 }
