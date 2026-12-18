@@ -1,7 +1,6 @@
 package com.calmapps.calmmusic.ui
 
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -11,17 +10,12 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Shuffle
-import androidx.compose.material.icons.outlined.AccessTime
-import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.mudita.mmd.components.buttons.FloatingActionButtonMMD
 import com.mudita.mmd.components.lazy.LazyColumnMMD
 import com.mudita.mmd.components.text.TextMMD
 
@@ -122,46 +116,25 @@ fun GenreDetailsScreen(
     onShuffleAlbumsClick: () -> Unit,
     onShuffleLeastRecentlyPlayedAlbumsClick: () -> Unit,
 ) {
-    Box(modifier = Modifier.fillMaxSize()) {
+    Column(modifier = Modifier.fillMaxSize()) {
+        if (albums.isNotEmpty()) {
+            Box(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp), contentAlignment = Alignment.CenterEnd) {
+                ShuffleActionButtons(
+                    onShuffleClick = onShuffleAlbumsClick,
+                    onLeastRecentlyPlayedClick = onShuffleLeastRecentlyPlayedAlbumsClick,
+                    shuffleDescription = "Shuffle $genreName albums",
+                    leastRecentlyPlayedDescription = "Shuffle $genreName albums by least recently played",
+                )
+            }
+        }
         if (albums.isEmpty()) {
-            Box(
-                modifier = Modifier.fillMaxSize(),
-                contentAlignment = Alignment.Center,
-            ) {
+            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 TextMMD(text = "No albums found in this genre")
             }
         } else {
-            LazyColumnMMD(contentPadding = PaddingValues(16.dp)) {
-                items(
-                    items = albums,
-                    key = { it.id },
-                ) { album ->
-                    AlbumItem(
-                        album = album,
-                        onClick = { onAlbumClick(album) },
-                        showDivider = album.id != albums.lastOrNull()?.id,
-                    )
-                }
-            }
-
-            Column(
-                modifier = Modifier
-                    .align(Alignment.BottomEnd)
-                    .padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-                horizontalAlignment = Alignment.End,
-            ) {
-                FloatingActionButtonMMD(onClick = onShuffleAlbumsClick) {
-                    Icon(
-                        imageVector = Icons.Outlined.Shuffle,
-                        contentDescription = "Shuffle $genreName albums",
-                    )
-                }
-                FloatingActionButtonMMD(onClick = onShuffleLeastRecentlyPlayedAlbumsClick) {
-                    Icon(
-                        imageVector = Icons.Outlined.AccessTime,
-                        contentDescription = "Shuffle $genreName albums by least recently played",
-                    )
+            LazyColumnMMD(contentPadding = PaddingValues(start = 16.dp, top = 8.dp, end = 16.dp, bottom = 16.dp)) {
+                items(items = albums, key = { it.id }) { album ->
+                    AlbumItem(album = album, onClick = { onAlbumClick(album) }, showDivider = album.id != albums.lastOrNull()?.id)
                 }
             }
         }
