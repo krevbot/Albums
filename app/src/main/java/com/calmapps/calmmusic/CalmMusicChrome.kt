@@ -2,6 +2,8 @@ package com.calmapps.calmmusic
 
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.outlined.Clear
@@ -387,7 +389,9 @@ fun CalmMusicBottomBar(
 
     if (currentDestination?.route in navRoutes) {
         NavigationBarMMD(
-            modifier = Modifier.padding(bottom = 2.dp),
+            modifier = Modifier
+                .height(58.dp)
+                .padding(bottom = 1.dp),
         ) {
             navItems.forEach { screen ->
                 val isSelected =
@@ -397,11 +401,13 @@ fun CalmMusicBottomBar(
                         Icon(
                             painter = rememberVectorPainter(image = screen.icon),
                             contentDescription = screen.label,
+                            modifier = Modifier.size(19.dp),
                         )
                     },
                     label = {
                         TextMMD(
                             text = screen.label,
+                            fontSize = 11.sp,
                             fontWeight = if (isSelected) FontWeight.Black else FontWeight.Medium,
                         )
                     },
