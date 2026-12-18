@@ -1,169 +1,129 @@
-<img align="left" src="logo.svg" width="100" height="100" alt="CalmMusic Logo">
-<a href="https://www.buymeacoffee.com/davidraywilson" target="_blank">
-  <img align="right" src="https://cdn.buymeacoffee.com/buttons/default-orange.png" alt="Buy Me A Coffee" height="41" width="174">
-</a>
+# Albums
 
-<br clear="all" />
+A calm, E-ink-friendly music player that puts your music, attention, and privacy first.
 
-# CalmMusic
+Albums is a music player for people who want **less noise and more music**. Browse your local collection by genre, artist, and album; build playlists; shuffle your way through your library; and enjoy a listening experience designed to stay out of your way.
 
-A calm, E‑ink‑friendly music player that puts your attention and privacy first.
+Built with a focus on local music, thoughtful organization, and distraction-free listening.
 
-CalmMusic brings together your **local files**, **YouTube Music** search/streaming, and **optional Apple Music** support into one quiet, distraction‑free place to listen.
-
-"Let's make technology useful again."
+> Albums is an independently maintained fork of [CalmMusic](https://github.com/davidraywilson), originally created by David Ray. This project builds on that foundation with additional development and a renewed focus on local music playback.
 
 ## Screenshots
 
+<!-- Replace these with screenshots from Albums as the interface evolves. -->
+
+<!--
 <table>
 <tr>
-  <td><img src="CalmMusic Screens/screen_1.png" alt="CalmMusic screenshot 1"></td>
-  <td><img src="CalmMusic Screens/screen_2.png" alt="CalmMusic screenshot 2"></td>
-  <td><img src="CalmMusic Screens/screen_3.png" alt="CalmMusic screenshot 3"></td>
-  <td><img src="CalmMusic Screens/screen_4.png" alt="CalmMusic screenshot 4"></td>
-</tr>
-<tr>
-  <td><img src="CalmMusic Screens/screen_5.png" alt="CalmMusic screenshot 5"></td>
-  <td><img src="CalmMusic Screens/screen_6.png" alt="CalmMusic screenshot 6"></td>
-  <td><img src="CalmMusic Screens/screen_7.png" alt="CalmMusic screenshot 7"></td>
-  <td><img src="CalmMusic Screens/screen_8.png" alt="CalmMusic screenshot 8"></td>
-</tr>
-<tr>
-  <td><img src="CalmMusic Screens/screen_9.png" alt="CalmMusic screenshot 9"></td>
-  <td><img src="CalmMusic Screens/screen_10.png" alt="CalmMusic screenshot 10"></td>
-  <td><img src="CalmMusic Screens/screen_11.png" alt="CalmMusic screenshot 11"></td>
-  <td><img src="CalmMusic Screens/screen_12.png" alt="CalmMusic screenshot 12"></td>
-</tr>
-<tr>
-  <td><img src="CalmMusic Screens/screen_13.png" alt="CalmMusic screenshot 13"></td>
-  <td><img src="CalmMusic Screens/screen_14.png" alt="CalmMusic screenshot 14"></td>
-  <td><img src="CalmMusic Screens/screen_15.png" alt="CalmMusic screenshot 15"></td>
-  <td><img src="CalmMusic Screens/screen_16.png" alt="CalmMusic screenshot 16"></td>
-</tr>
-<tr>
-  <td><img src="CalmMusic Screens/screen_17.png" alt="CalmMusic screenshot 17"></td>
-  <td><img src="CalmMusic Screens/screen_18.png" alt="CalmMusic screenshot 18"></td>
+  <td><img src="Albums Screens/screen_1.png" alt="Albums screenshot 1"></td>
+  <td><img src="Albums Screens/screen_2.png" alt="Albums screenshot 2"></td>
+  <td><img src="Albums Screens/screen_3.png" alt="Albums screenshot 3"></td>
+  <td><img src="Albums Screens/screen_4.png" alt="Albums screenshot 4"></td>
 </tr>
 </table>
+-->
 
-## What makes CalmMusic different?
+## What makes Albums different?
 
-CalmMusic is for people who want **less noise and more music**—especially on de‑googled phones and E‑ink devices.
+Albums is designed for people who want to spend more time listening and less time managing an app.
 
-- **Built for E‑ink and low‑distraction screens**  
-  Large text, high contrast, minimal animations, and layouts that still feel good at slow refresh rates.
-- **Mindful by design**  
-  No feeds, badges, or engagement tricks—just simple screens that do one job well.
-- **Privacy‑respecting**  
-  No tracking, no analytics SDKs, no ads. Your listening stays on your device.
-- **You stay in control**  
-  You choose which folders to scan, which streaming source to use, and what ends up in your library.
+- **Made for E-ink:** Large typography, high contrast, and straightforward controls that work well on slower-refresh displays.
+- **Your music, your way:** Browse a local collection organized around genres, artists, albums, and songs.
+- **Album-focused listening:** Explore complete albums, shuffle albums, and move between albums without losing the thread of your listening session.
+- **Mindful by design:** No feeds, recommendations, advertisements, or engagement tricks.
+- **Privacy-respecting:** Your local music library and listening experience stay on your device.
 
-## What you can do with CalmMusic
+## Features
 
-### 1. Listen to your local music
+### 1. Your local music library
 
-- Choose exactly which folders on your device CalmMusic is allowed to scan.
-- The app indexes supported audio files and builds a clean library of **songs, albums, artists, and playlists**.
-- Local songs work fully **offline**—perfect for slow or no‑signal moments.
+- Scan the music folders you choose.
+- Browse songs, albums, artists, and genres.
+- Organize your collection with music metadata and album artwork.
+- Sort albums by release year.
+- Play your music offline, without an internet connection.
 
-### 2. Stream from YouTube Music (no account required)
+### 2. Album-focused listening
 
-When you pick **YouTube Music** as your streaming source:
+Albums puts albums at the center of the listening experience.
 
-- Search YouTube Music for songs and albums from inside CalmMusic.
-- Add YouTube tracks to the same queue as your local music.
-- Optionally let CalmMusic **fill in missing tracks on local albums** using YouTube search results.
-- See and manage active and recent **YouTube downloads** in a dedicated Downloads screen.
+- Browse albums within individual genres and artists.
+- Shuffle albums or individual songs.
+- Skip between albums while listening.
+- Keep track of your listening history.
+- Pick up where you left off.
 
-> Please respect artists’ rights and your local laws when streaming or downloading from YouTube.
+### 3. Playlists and personal organization
 
-### 3. Use Apple Music (optional)
+- Create and manage playlists.
+- Add songs from your library to playlists.
+- Organize music for different moods, activities, and occasions.
+- Keep your collection personal and intentional.
 
-If Apple Music is available in your build and you connect your account:
+### 4. A thoughtful Now Playing experience
 
-- Browse and play from your **Apple Music library**.
-- Mix Apple Music songs into the same unified queue as your other sources.
-- Playback uses Apple’s official tools for stability and audio quality.
+- Large, readable track information.
+- Simple playback and seeking controls.
+- Previous and next album navigation.
+- Shuffle and repeat controls.
+- Lyrics display when available.
+- A unified playback queue so you can see what's playing and what's coming next.
 
-Apple Music support is **optional** and may require extra setup when building from source.
+### 5. Last.fm integration
 
-### 4. One calm queue for everything
+Albums supports optional Last.fm integration for people who want to keep track of their listening.
 
-Regardless of where your music comes from:
+- Scrobble played tracks.
+- Love tracks from the Now Playing screen.
+- Connect your Last.fm account to maintain your listening history across devices.
 
-- Build a single **now‑playing queue** that can mix local files, YouTube tracks, and (optionally) Apple Music.
-- Use **shuffle** and **repeat** without losing your place.
-- Move naturally between songs with simple previous/next controls.
-
-### 5. Mindful playback & overlays
-
-- A quiet **Now Playing** screen with big typography and simple controls—easy on the eyes and on E‑ink.
-- Minimal chrome so the artwork, title, and basic actions are all you see.
-- Optional system overlay support so you can see what’s playing without reopening the full app (implementation may vary by device).
+Last.fm integration is optional. You can enjoy your local music without connecting an account.
 
 ## Getting started
 
-1. **Install CalmMusic** on an Android device (Android 9 / API 28 or newer is recommended).  
-2. **Open the app** – you’ll start with an empty library.
-3. **Add local music**
-   - Go to **Settings → Local music**.
-   - Pick the folders that contain your audio files.
-   - CalmMusic will scan and build your library of songs, albums, and artists.
-4. **Pick a streaming source (optional)**
-   - Go to **Settings → Streaming source**.
-   - Choose **YouTube Music** to enable YouTube search and streaming.
-   - If available, enable **Apple Music** and connect your account to use your Apple library.
+1. Install Albums on a compatible Android device.
+2. Open the app.
+3. Navigate to **Settings → Local music**.
+4. Choose the folders containing your music.
+5. Let Albums scan your collection.
+6. Browse your library and start listening.
 
-You can change these choices at any time.
+Albums supports local music playback and is particularly suited to devices with E-ink displays.
 
-## Privacy & data
+**Tip:** If you add, remove, or rename music files outside the app, run a library rescan to keep your library up to date.
 
-CalmMusic is designed to stay out of your business:
+## Privacy
 
-- **No accounts required** for local music or YouTube search.
-- **No ads, no analytics, no tracking SDKs.**
-- Your settings and local library live **only on your device**.
-- When you use online features:
-  - YouTube‑related features talk only to YouTube/YouTube Music (and supporting streaming APIs) as needed to search and stream audio.
-  - Apple Music features, when enabled, talk only to Apple’s services using tokens stored on your device.
+Albums is built around the idea that a music player shouldn't need to know everything about you.
 
-You can always remove folders, clear local data, or turn streaming features off if you prefer a fully offline experience.
+- Your local music library stays on your device.
+- No advertising or engagement-driven feeds.
+- No account is required for local playback.
+- Last.fm connectivity is optional.
+- You choose which music folders the app can access.
 
 ## For developers
 
-If you want to hack on CalmMusic or build your own APK:
+Albums is an Android application built with Kotlin and Jetpack Compose.
 
-- **Requirements**
-  - Android Studio (Giraffe / Hedgehog or newer)
-  - JDK 17
-  - Android SDK Platform 35+
-  - Device or emulator running Android 9 (API 28) or newer
+### Requirements
 
-- **Quick start**
-  1. Clone this repository.
-  2. Open the root folder in Android Studio.
-  3. Let Gradle sync and download dependencies.
-  4. (Optional) Configure Apple Music developer credentials (see `SimpleTokenProvider` and Apple’s MusicKit documentation) if you want Apple Music to work in your build.
-  5. Select the `app` configuration and press **Run**.
+- Android Studio
+- JDK 17
+- Android SDK Platform 35+
+- Android 9 (API 28) or newer
 
-- **Useful Gradle commands (from repo root)**
-  - Assemble debug APK: `./gradlew :app:assembleDebug`
-  - Install debug build on a connected device: `./gradlew :app:installDebug`
-  - Run unit tests: `./gradlew :app:testDebugUnitTest`
-  - Run instrumentation tests: `./gradlew :app:connectedDebugAndroidTest`
-  - Run Android Lint: `./gradlew :app:lintDebug`
+### Build from source
 
-## Contributing
+1. Clone this repository.
+2. Open the project in Android Studio.
+3. Allow Gradle to sync and download dependencies.
+4. Select the `app` configuration.
+5. Build and run on a compatible Android device or emulator.
 
-Contributions are welcome—as long as they respect the core principles of **simplicity**, **privacy**, and **focus**.
+### Useful Gradle commands
 
-If you open a pull request:
+From the repository root:
 
-- Keep UI changes friendly to E‑ink devices (contrast, motion, density).
-- Avoid adding tracking, ads, or dark patterns.
-- Test on at least one real or virtual device on a supported Android version.
-
-## License
-
-GPL‑3.0 (see `LICENSE`).
+- Assemble debug APK: `./gradlew :app:assembleDebug`
+- Install debug build: `./
