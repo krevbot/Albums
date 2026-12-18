@@ -4,6 +4,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.shape.CircleShape
@@ -21,6 +23,7 @@ import androidx.compose.material.icons.outlined.RepeatOne
 import androidx.compose.material.icons.outlined.Shuffle
 import androidx.compose.material.icons.outlined.SkipNext
 import androidx.compose.material.icons.outlined.SkipPrevious
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -28,7 +31,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
@@ -86,7 +92,11 @@ fun NowPlayingScreen(
     onNextAlbumClick: () -> Unit = {},
     hasLyrics: Boolean = false,
     onLyricsClick: () -> Unit = {},
+    queueItems: List<String> = emptyList(),
+    queuePosition: Int? = null,
 ) {
+    var showQueueDialog by remember { mutableStateOf(false) }
+
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -198,7 +208,623 @@ fun NowPlayingScreen(
             }
         }
 
+        if (queueItems.isNotEmpty() && queuePosition != null) {
+            Text(
+                text = "${'
+                modifier = Modifier.fillMaxWidth(),
+                value = if (duration > 0) currentPosition.toFloat() / duration else 0f,
+                onValueChange = { value ->
+                    if (duration > 0) {
+                        val newPosition = (value * duration).toLong().coerceIn(0L, duration)
+                        onSeek(newPosition)
+                    }
+                },
+            )
+
+            Spacer(modifier = Modifier.height(8.dp))
+
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 12.dp),
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Text(
+                    text = formatDurationMillisNonNull(currentPosition),
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.SemiBold,
+                )
+                Text(
+                    text = formatDurationMillisNonNull(duration),
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.SemiBold,
+                )
+            }
+        }
+
         Spacer(modifier = Modifier.height(16.dp))
+
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 32.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            ButtonMMD(
+                onClick = onSeekBackwardClick,
+                modifier = Modifier.size(72.dp),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = MaterialTheme.colorScheme.secondary
+                )
+
+            ) {
+                Icon(
+                    imageVector = Icons.Outlined.SkipPrevious,
+                    modifier = Modifier.size(46.dp),
+                    contentDescription = "Previous Song",
+                    tint = MaterialTheme.colorScheme.onSecondary
+                )
+            }
+
+            if (isLoading) {
+                CircularProgressIndicatorMMD(
+                    modifier = Modifier.size(56.dp),
+                    color = MaterialTheme.colorScheme.primary
+                )
+            } else {
+                IconButton(
+                    onClick = onPlayPauseClick,
+                    modifier = Modifier.size(72.dp)
+                ) {
+                    Icon(
+                        imageVector = if (isPlaying) Icons.Outlined.Pause else Icons.Outlined.PlayArrow,
+                        contentDescription = if (isPlaying) "Pause" else "Play",
+                        modifier = Modifier.size(46.dp),
+                    )
+                }
+            }
+
+            ButtonMMD(
+                onClick = onSeekForwardClick,
+                modifier = Modifier.size(72.dp),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = MaterialTheme.colorScheme.secondary
+                )
+            ) {
+                Icon(
+                    imageVector = Icons.Outlined.SkipNext,
+                    modifier = Modifier.size(46.dp),
+                    contentDescription = "Next Song",
+                    tint = MaterialTheme.colorScheme.onSecondary
+                )
+            }
+        }
+
+        Spacer(modifier = Modifier.height(10.dp))
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            OutlinedButton(
+                onClick = onPreviousAlbumClick,
+                enabled = canSkipToPreviousAlbum,
+                modifier = Modifier.weight(1f),
+            ) {
+                Text(text = "Previous album", fontSize = 13.sp, maxLines = 1)
+            }
+            OutlinedButton(
+                onClick = onNextAlbumClick,
+                enabled = canSkipToNextAlbum,
+                modifier = Modifier.weight(1f),
+            ) {
+                Text(text = "Next album", fontSize = 13.sp, maxLines = 1)
+            }
+        }
+
+        Spacer(modifier = Modifier.height(10.dp))
+
+        // Bottom row for secondary actions (e.g. shuffle, repeat, add to playlist / library)
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            if (canAddToLibrary) {
+                IconButton(onClick = onAddToLibraryClick) {
+                    Icon(
+                        imageVector = Icons.Outlined.LibraryAdd,
+                        contentDescription = "Add to library",
+                    )
+                }
+            }
+
+            if (canDownload) {
+                if (isDownloadInProgress) {
+                    IconButton(onClick = onCancelDownloadClick) {
+                        CircularProgressIndicatorMMD(
+                            modifier = Modifier.size(24.dp),
+                            color = MaterialTheme.colorScheme.primary,
+                        )
+                    }
+                } else {
+                    IconButton(onClick = onDownloadClick) {
+                        Icon(
+                            imageVector = Icons.Outlined.Download,
+                            contentDescription = "Download",
+                        )
+                    }
+                }
+            }
+
+            IconButton(onClick = onAddToPlaylistClick) {
+                Icon(
+                    imageVector = Icons.Outlined.PlaylistAdd,
+                    contentDescription = "Add to playlist",
+                )
+            }
+
+            IconButton(onClick = onShuffleClick) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Icon(
+                        imageVector = Icons.Outlined.Shuffle,
+                        contentDescription = "Shuffle queue",
+                    )
+                    if (isShuffleOn) {
+                        Spacer(modifier = Modifier.height(2.dp))
+                        Box(
+                            modifier = Modifier
+                                .size(4.dp)
+                                .background(
+                                    color = MaterialTheme.colorScheme.primary,
+                                    shape = CircleShape,
+                                ),
+                        )
+                    }
+                }
+            }
+
+            IconButton(onClick = onRepeatClick) {
+                val (icon, description, isActive) = when (repeatMode) {
+                    RepeatMode.OFF -> Triple(Icons.Outlined.Repeat, "Repeat off", false)
+                    RepeatMode.QUEUE -> Triple(Icons.Outlined.Repeat, "Repeat queue", true)
+                    RepeatMode.ONE -> Triple(Icons.Outlined.RepeatOne, "Repeat current song", true)
+                }
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Icon(
+                        imageVector = icon,
+                        contentDescription = description,
+                    )
+                    if (isActive) {
+                        Spacer(modifier = Modifier.height(2.dp))
+                        Box(
+                            modifier = Modifier
+                                .size(4.dp)
+                                .background(
+                                    color = MaterialTheme.colorScheme.primary,
+                                    shape = CircleShape,
+                                ),
+                        )
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.weight(1f))
+
+            val isLocal = sourceType == "LOCAL_FILE" || sourceType == "YOUTUBE_DOWNLOAD"
+            if (!isLocal) {
+                Box(
+                    modifier = Modifier
+                        .background(
+                            color = MaterialTheme.colorScheme.onSurface,
+                            shape = CircleShape
+                        )
+                        .padding(12.dp, 4.dp)
+                ) {
+                    Spacer(modifier = Modifier.height(8.dp))
+
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(
+                            imageVector = Icons.Outlined.Cloud,
+                            contentDescription = "Streaming source",
+                            modifier = Modifier.size(20.dp),
+                            tint = MaterialTheme.colorScheme.surface
+                        )
+
+//                        if (!streamResolverLabel.isNullOrBlank()) {
+//                            Spacer(modifier = Modifier.width(6.dp))
+//                            Text(
+//                                text = streamResolverLabel,
+//                                fontSize = 12.sp,
+//                                color = MaterialTheme.colorScheme.surface,
+//                                maxLines = 1,
+//                                overflow = TextOverflow.Ellipsis,
+//                            )
+//                        }
+
+                        if (isInLibrary) {
+                            Spacer(modifier = Modifier.width(12.dp))
+
+                            Icon(
+                                imageVector = Icons.Outlined.LibraryAddCheck,
+                                contentDescription = "In Library",
+                                modifier = Modifier.size(20.dp),
+                                tint = MaterialTheme.colorScheme.surface
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    if (showQueueDialog) {
+        AlertDialog(
+            onDismissRequest = { showQueueDialog = false },
+            title = { Text("Playback queue (${queueItems.size})") },
+            text = {
+                LazyColumn(modifier = Modifier.heightIn(max = 420.dp)) {
+                    itemsIndexed(queueItems) { index, item ->
+                        Text(
+                            text = "${index + 1}. ${item}",
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .background(
+                                    if (index == queuePosition) MaterialTheme.colorScheme.secondaryContainer
+                                    else MaterialTheme.colorScheme.surface
+                                )
+                                .padding(horizontal = 12.dp, vertical = 10.dp),
+                            color = if (index == queuePosition) MaterialTheme.colorScheme.onSecondaryContainer
+                                else MaterialTheme.colorScheme.onSurface,
+                            fontWeight = if (index == queuePosition) FontWeight.Bold else FontWeight.Normal,
+                        )
+                    }
+                }
+            },
+            confirmButton = {
+                androidx.compose.material3.TextButton(onClick = { showQueueDialog = false }) {
+                    Text("Close")
+                }
+            },
+        )
+    }
+}
+
+private fun formatDurationMillisNonNull(millis: Long): String {
+    return com.calmapps.calmmusic.formatDurationMillis(millis) ?: "0:00"
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun NowPlayingScreenPreview() {
+    NowPlayingScreen(
+        title = "Song Title",
+        artist = "Artist Name",
+        album = "Album Name",
+        isPlaying = false,
+        isLoading = false,
+        currentPosition = 0L,
+        duration = 1000L,
+        repeatMode = RepeatMode.OFF,
+        isShuffleOn = false,
+        onPlayPauseClick = {},
+        onSeek = {},
+        onSeekBackwardClick = {},
+        onSeekForwardClick = {},
+        onShuffleClick = {},
+        onRepeatClick = {},
+        onAddToPlaylistClick = {},
+        isVideo = false,
+        player = null,
+        canDownload = false,
+        isDownloadInProgress = false,
+        onDownloadClick = {},
+        onCancelDownloadClick = {},
+        canAddToLibrary = false,
+        onAddToLibraryClick = {},
+        isInLibrary = true,
+        sourceType = "YOUTUBE",
+        streamResolverLabel = "Innertube/Piped",
+    )
+}}{queuePosition + 1} of ${'
+                modifier = Modifier.fillMaxWidth(),
+                value = if (duration > 0) currentPosition.toFloat() / duration else 0f,
+                onValueChange = { value ->
+                    if (duration > 0) {
+                        val newPosition = (value * duration).toLong().coerceIn(0L, duration)
+                        onSeek(newPosition)
+                    }
+                },
+            )
+
+            Spacer(modifier = Modifier.height(8.dp))
+
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 12.dp),
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Text(
+                    text = formatDurationMillisNonNull(currentPosition),
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.SemiBold,
+                )
+                Text(
+                    text = formatDurationMillisNonNull(duration),
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.SemiBold,
+                )
+            }
+        }
+
+        Spacer(modifier = Modifier.height(16.dp))
+
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 32.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            ButtonMMD(
+                onClick = onSeekBackwardClick,
+                modifier = Modifier.size(72.dp),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = MaterialTheme.colorScheme.secondary
+                )
+
+            ) {
+                Icon(
+                    imageVector = Icons.Outlined.SkipPrevious,
+                    modifier = Modifier.size(46.dp),
+                    contentDescription = "Previous Song",
+                    tint = MaterialTheme.colorScheme.onSecondary
+                )
+            }
+
+            if (isLoading) {
+                CircularProgressIndicatorMMD(
+                    modifier = Modifier.size(56.dp),
+                    color = MaterialTheme.colorScheme.primary
+                )
+            } else {
+                IconButton(
+                    onClick = onPlayPauseClick,
+                    modifier = Modifier.size(72.dp)
+                ) {
+                    Icon(
+                        imageVector = if (isPlaying) Icons.Outlined.Pause else Icons.Outlined.PlayArrow,
+                        contentDescription = if (isPlaying) "Pause" else "Play",
+                        modifier = Modifier.size(46.dp),
+                    )
+                }
+            }
+
+            ButtonMMD(
+                onClick = onSeekForwardClick,
+                modifier = Modifier.size(72.dp),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = MaterialTheme.colorScheme.secondary
+                )
+            ) {
+                Icon(
+                    imageVector = Icons.Outlined.SkipNext,
+                    modifier = Modifier.size(46.dp),
+                    contentDescription = "Next Song",
+                    tint = MaterialTheme.colorScheme.onSecondary
+                )
+            }
+        }
+
+        Spacer(modifier = Modifier.height(10.dp))
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            OutlinedButton(
+                onClick = onPreviousAlbumClick,
+                enabled = canSkipToPreviousAlbum,
+                modifier = Modifier.weight(1f),
+            ) {
+                Text(text = "Previous album", fontSize = 13.sp, maxLines = 1)
+            }
+            OutlinedButton(
+                onClick = onNextAlbumClick,
+                enabled = canSkipToNextAlbum,
+                modifier = Modifier.weight(1f),
+            ) {
+                Text(text = "Next album", fontSize = 13.sp, maxLines = 1)
+            }
+        }
+
+        Spacer(modifier = Modifier.height(10.dp))
+
+        // Bottom row for secondary actions (e.g. shuffle, repeat, add to playlist / library)
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            if (canAddToLibrary) {
+                IconButton(onClick = onAddToLibraryClick) {
+                    Icon(
+                        imageVector = Icons.Outlined.LibraryAdd,
+                        contentDescription = "Add to library",
+                    )
+                }
+            }
+
+            if (canDownload) {
+                if (isDownloadInProgress) {
+                    IconButton(onClick = onCancelDownloadClick) {
+                        CircularProgressIndicatorMMD(
+                            modifier = Modifier.size(24.dp),
+                            color = MaterialTheme.colorScheme.primary,
+                        )
+                    }
+                } else {
+                    IconButton(onClick = onDownloadClick) {
+                        Icon(
+                            imageVector = Icons.Outlined.Download,
+                            contentDescription = "Download",
+                        )
+                    }
+                }
+            }
+
+            IconButton(onClick = onAddToPlaylistClick) {
+                Icon(
+                    imageVector = Icons.Outlined.PlaylistAdd,
+                    contentDescription = "Add to playlist",
+                )
+            }
+
+            IconButton(onClick = onShuffleClick) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Icon(
+                        imageVector = Icons.Outlined.Shuffle,
+                        contentDescription = "Shuffle queue",
+                    )
+                    if (isShuffleOn) {
+                        Spacer(modifier = Modifier.height(2.dp))
+                        Box(
+                            modifier = Modifier
+                                .size(4.dp)
+                                .background(
+                                    color = MaterialTheme.colorScheme.primary,
+                                    shape = CircleShape,
+                                ),
+                        )
+                    }
+                }
+            }
+
+            IconButton(onClick = onRepeatClick) {
+                val (icon, description, isActive) = when (repeatMode) {
+                    RepeatMode.OFF -> Triple(Icons.Outlined.Repeat, "Repeat off", false)
+                    RepeatMode.QUEUE -> Triple(Icons.Outlined.Repeat, "Repeat queue", true)
+                    RepeatMode.ONE -> Triple(Icons.Outlined.RepeatOne, "Repeat current song", true)
+                }
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Icon(
+                        imageVector = icon,
+                        contentDescription = description,
+                    )
+                    if (isActive) {
+                        Spacer(modifier = Modifier.height(2.dp))
+                        Box(
+                            modifier = Modifier
+                                .size(4.dp)
+                                .background(
+                                    color = MaterialTheme.colorScheme.primary,
+                                    shape = CircleShape,
+                                ),
+                        )
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.weight(1f))
+
+            val isLocal = sourceType == "LOCAL_FILE" || sourceType == "YOUTUBE_DOWNLOAD"
+            if (!isLocal) {
+                Box(
+                    modifier = Modifier
+                        .background(
+                            color = MaterialTheme.colorScheme.onSurface,
+                            shape = CircleShape
+                        )
+                        .padding(12.dp, 4.dp)
+                ) {
+                    Spacer(modifier = Modifier.height(8.dp))
+
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(
+                            imageVector = Icons.Outlined.Cloud,
+                            contentDescription = "Streaming source",
+                            modifier = Modifier.size(20.dp),
+                            tint = MaterialTheme.colorScheme.surface
+                        )
+
+//                        if (!streamResolverLabel.isNullOrBlank()) {
+//                            Spacer(modifier = Modifier.width(6.dp))
+//                            Text(
+//                                text = streamResolverLabel,
+//                                fontSize = 12.sp,
+//                                color = MaterialTheme.colorScheme.surface,
+//                                maxLines = 1,
+//                                overflow = TextOverflow.Ellipsis,
+//                            )
+//                        }
+
+                        if (isInLibrary) {
+                            Spacer(modifier = Modifier.width(12.dp))
+
+                            Icon(
+                                imageVector = Icons.Outlined.LibraryAddCheck,
+                                contentDescription = "In Library",
+                                modifier = Modifier.size(20.dp),
+                                tint = MaterialTheme.colorScheme.surface
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+private fun formatDurationMillisNonNull(millis: Long): String {
+    return com.calmapps.calmmusic.formatDurationMillis(millis) ?: "0:00"
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun NowPlayingScreenPreview() {
+    NowPlayingScreen(
+        title = "Song Title",
+        artist = "Artist Name",
+        album = "Album Name",
+        isPlaying = false,
+        isLoading = false,
+        currentPosition = 0L,
+        duration = 1000L,
+        repeatMode = RepeatMode.OFF,
+        isShuffleOn = false,
+        onPlayPauseClick = {},
+        onSeek = {},
+        onSeekBackwardClick = {},
+        onSeekForwardClick = {},
+        onShuffleClick = {},
+        onRepeatClick = {},
+        onAddToPlaylistClick = {},
+        isVideo = false,
+        player = null,
+        canDownload = false,
+        isDownloadInProgress = false,
+        onDownloadClick = {},
+        onCancelDownloadClick = {},
+        canAddToLibrary = false,
+        onAddToLibraryClick = {},
+        isInLibrary = true,
+        sourceType = "YOUTUBE",
+        streamResolverLabel = "Innertube/Piped",
+    )
+}}{queueItems.size} · View queue",
+                modifier = Modifier
+                    .align(Alignment.End)
+                    .clickable { showQueueDialog = true }
+                    .padding(vertical = 6.dp, horizontal = 4.dp),
+                color = MaterialTheme.colorScheme.primary,
+                fontSize = 14.sp,
+                fontWeight = FontWeight.SemiBold,
+            )
+        }
+
+        Spacer(modifier = Modifier.height(10.dp))
 
         Column(
             modifier = Modifier.fillMaxWidth(),
