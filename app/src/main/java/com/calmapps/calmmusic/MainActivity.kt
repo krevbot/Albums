@@ -1261,6 +1261,19 @@ fun CalmMusic(app: CalmMusic) {
                             selectedAlbum = album
                             navController.navigate(Screen.AlbumDetails.route) { launchSingleTop = true }
                         },
+                        onShuffleAlbumsClick = { albums ->
+                            val ids = albums.map { it.id }.toSet()
+                            val songs = librarySongs.filter { it.albumId in ids }
+                            val queue = buildAlbumShuffleQueue(songs)
+                            if (queue.isNotEmpty()) startPlaybackFromQueue(queue, 0)
+                        },
+                        onShuffleLeastRecentlyPlayedAlbumsClick = { albums ->
+                            val ids = albums.map { it.id }.toSet()
+                            val songs = librarySongs.filter { it.albumId in ids }
+                            val history = libraryAlbums.mapNotNull { album -> album.lastPlayedAtMillis?.let { album.id to it } }.toMap()
+                            val queue = buildLeastRecentlyPlayedAlbumShuffleQueue(songs, history)
+                            if (queue.isNotEmpty()) startPlaybackFromQueue(queue, 0)
+                        },
                     )
                 }
                 composable(Screen.Search.route) {
@@ -1340,10 +1353,15 @@ fun CalmMusic(app: CalmMusic) {
                             navController.navigate(Screen.AlbumDetails.route) { launchSingleTop = true }
                         },
                         onShuffleAlbumsClick = { songs ->
-                            val queue = buildAlbumShuffleQueue(songs)
-                            if (queue.isNotEmpty()) startPlaybackFromQueue(queue, 0)
-                        },
-                        onShuffleSongsClick = { songs ->
+                             val queue = buildAlbumShuffleQueue(songs)
+                             if (queue.isNotEmpty()) startPlaybackFromQueue(queue, 0)
+                         },
+                         onShuffleLeastRecentlyPlayedAlbumsClick = { songs ->
+                             val history = libraryAlbums.mapNotNull { album -> album.lastPlayedAtMillis?.let { album.id to it } }.toMap()
+                             val queue = buildLeastRecentlyPlayedAlbumShuffleQueue(songs, history)
+                             if (queue.isNotEmpty()) startPlaybackFromQueue(queue, 0)
+                         },
+                         onShuffleSongsClick = { songs ->
                             startShuffledPlaybackFromQueue(songs)
                         },
                     )
