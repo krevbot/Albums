@@ -210,7 +210,23 @@ fun NowPlayingScreen(
 
         if (queueItems.isNotEmpty() && queuePosition != null) {
             Text(
-                text = "${'
+                text = "${queuePosition + 1} of ${queueItems.size} · View queue",
+                modifier = Modifier
+                    .align(Alignment.End)
+                    .clickable { showQueueDialog = true }
+                    .padding(vertical = 6.dp, horizontal = 4.dp),
+                color = MaterialTheme.colorScheme.primary,
+                fontSize = 14.sp,
+                fontWeight = FontWeight.SemiBold,
+            )
+        }
+
+        Spacer(modifier = Modifier.height(10.dp))
+
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            SliderMMD(
                 modifier = Modifier.fillMaxWidth(),
                 value = if (duration > 0) currentPosition.toFloat() / duration else 0f,
                 onValueChange = { value ->
