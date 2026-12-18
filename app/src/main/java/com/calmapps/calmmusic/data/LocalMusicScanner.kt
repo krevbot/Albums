@@ -8,6 +8,7 @@ import androidx.core.net.toUri
 import androidx.documentfile.provider.DocumentFile
 import org.jaudiotagger.audio.AudioFileIO
 import org.jaudiotagger.tag.FieldKey
+import org.jaudiotagger.tag.TagTextField
 import org.jaudiotagger.tag.TagOptionSingleton
 import java.io.File
 import java.io.FileOutputStream
@@ -307,9 +308,10 @@ object LocalMusicScanner {
                             runCatching { tag.getAll(FieldKey.YEAR) }
                                 .getOrDefault(emptyList())
                                 .filterNotNullTo(releaseDateValues)
-                            runCatching { tag.getAll(FieldKey.DATE) }
+                            runCatching { tag.getFields("DATE") }
                                 .getOrDefault(emptyList())
-                                .filterNotNullTo(releaseDateValues)
+                                .mapNotNull { (it as? TagTextField)?.content }
+                                .filterTo(releaseDateValues) { it.isNotBlank() }
                             val releaseYear = extractReleaseYear(releaseDateValues)
                             if (releaseYear != null) {
                                 meta = meta.copy(year = releaseYear)
