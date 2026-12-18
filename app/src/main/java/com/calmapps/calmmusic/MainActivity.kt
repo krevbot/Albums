@@ -1700,6 +1700,10 @@ fun CalmMusic(app: CalmMusic) {
                     showAddToPlaylistDialog = true
                 },
                 onBackClick = { showNowPlaying = false },
+                queueItems = playbackState.playbackQueue.map { queueSong ->
+                    "${queueSong.title} — ${queueSong.artist}"
+                },
+                queuePosition = playbackState.playbackQueueIndex,
                 hasLyrics = !song.lyrics.isNullOrBlank(),
                 onLyricsClick = { showLyrics = true },
                 isVideo = isLocalVideo,
