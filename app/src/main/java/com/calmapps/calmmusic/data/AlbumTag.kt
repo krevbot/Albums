@@ -23,6 +23,12 @@ interface AlbumTagDao {
     @Query("SELECT tagName FROM album_tags WHERE albumId = :albumId ORDER BY tagName COLLATE NOCASE")
     suspend fun getTagsForAlbum(albumId: String): List<String>
 
+    @Query("SELECT DISTINCT tagName FROM album_tags ORDER BY tagName COLLATE NOCASE")
+    suspend fun getAllTags(): List<String>
+
+    @Query("SELECT albumId FROM album_tags WHERE tagName = :tagName ORDER BY albumId")
+    suspend fun getAlbumIdsForTag(tagName: String): List<String>
+
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun addTag(tag: AlbumTagEntity)
 
