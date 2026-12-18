@@ -126,8 +126,30 @@ fun AlbumDetailsScreen(
                                     }
                                 }
                             }
-                            TextButton(onClick = { newTagName = ""; showTagDialog = true }) {
-                                TextMMD(text = "Add tag")
+                            if (!showTagDialog) {
+                                TextButton(onClick = { newTagName = ""; showTagDialog = true }) {
+                                    TextMMD(text = "Add tag")
+                                }
+                            } else {
+                                OutlinedTextField(
+                                    value = newTagName,
+                                    onValueChange = { newTagName = it },
+                                    singleLine = true,
+                                    label = { TextMMD(text = "Tag name") },
+                                )
+                                androidx.compose.foundation.layout.Row {
+                                    TextButton(onClick = {
+                                        val normalized = newTagName.trim().replace(Regex("\\\\s+"), " ")
+                                        if (normalized.isNotBlank() && albumTags.none { it.equals(normalized, true) }) {
+                                            viewModel.addAlbumTag(albumId, normalized)
+                                            albumTags = (albumTags + normalized).sortedBy { it.lowercase() }
+                                        }
+                                        showTagDialog = false
+                                    }) { TextMMD(text = "Save") }
+                                    TextButton(onClick = { showTagDialog = false }) {
+                                        TextMMD(text = "Cancel")
+                                    }
+                                }
                             }
                         }
                     }
@@ -174,34 +196,6 @@ fun AlbumDetailsScreen(
                     }
                 }
             }
-        }
-
-        if (showTagDialog && albumId != null) {
-            AlertDialog(
-                onDismissRequest = { showTagDialog = false },
-                title = { TextMMD(text = "Add album tag") },
-                text = {
-                    OutlinedTextField(
-                        value = newTagName,
-                        onValueChange = { newTagName = it },
-                        singleLine = true,
-                        label = { TextMMD(text = "Tag name") },
-                    )
-                },
-                confirmButton = {
-                    TextButton(onClick = {
-                        val normalized = newTagName.trim().replace(Regex("\\s+"), " ")
-                        if (normalized.isNotBlank() && albumTags.none { it.equals(normalized, true) }) {
-                            viewModel.addAlbumTag(albumId, normalized)
-                            albumTags = (albumTags + normalized).sortedBy { it.lowercase() }
-                        }
-                        showTagDialog = false
-                    }) { TextMMD(text = "Save") }
-                },
-                dismissButton = {
-                    TextButton(onClick = { showTagDialog = false }) { TextMMD(text = "Cancel") }
-                },
-            )
         }
 
         if (!isLoading && errorMessage == null && songs.isNotEmpty()) {
