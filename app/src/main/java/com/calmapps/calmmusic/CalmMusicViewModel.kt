@@ -39,6 +39,8 @@ import com.calmapps.calmmusic.ui.AlbumUiModel
 import com.calmapps.calmmusic.ui.albumHistoryKey
 import com.calmapps.calmmusic.ui.AlbumNavigationDirection
 import com.calmapps.calmmusic.ui.findAdjacentAlbumStartIndex
+import com.calmapps.calmmusic.ui.playbackQueueAlbumKey
+import com.calmapps.calmmusic.ui.removeAlbumFromPlaybackQueue
 import com.calmapps.calmmusic.ui.ArtistUiModel
 import com.calmapps.calmmusic.ui.PlaylistUiModel
 import com.calmapps.calmmusic.ui.RepeatMode
@@ -894,6 +896,49 @@ class CalmMusicViewModel(
             startIndex = targetIndex,
             isNewQueue = false,
             localController = localController,
+        )
+    }
+
+    /**
+     * Removes one album from the active queue. When the selected album is
+     * currently playing, its current track remains queued so playback can
+     * continue from the current position; the album's remaining tracks are
+     * removed.
+     */
+    fun removeAlbumFromQueue(
+        albumKey: String,
+        localController: MediaController?,
+    ) {
+        val state = _playbackState.value
+        val queue = state.playbackQueue
+        val currentIndex = state.playbackQueueIndex ?: return
+        if (queue.isEmpty() || currentIndex !in queue.indices || albumKey.isBlank()) return
+
+        val currentSong = queue[currentIndex]
+        val currentAlbumKey = playbackQueueAlbumKey(currentSong)
+        val newQueue = removeAlbumFromPlaybackQueue(queue, currentIndex, albumKey)
+        if (newQueue.isEmpty()) return
+
+        val newIndex = newQueue.indexOfFirst { it.id == currentSong.id }
+        if (newIndex < 0) return
+
+        val newOriginalQueue = state.originalPlaybackQueue.filter { song ->
+            val songKey = playbackQueueAlbumKey(song)
+            when {
+                songKey != albumKey -> true
+                albumKey == currentAlbumKey -> song.id == currentSong.id
+                else -> false
+            }
+        }
+
+        val updatedState = state.copy(originalPlaybackQueue = newOriginalQueue)
+        _playbackState.value = updatedState
+        startPlaybackFromQueue(
+            queue = newQueue,
+            startIndex = newIndex,
+            isNewQueue = false,
+            localController = localController,
+            startPositionMs = state.nowPlayingPositionMs,
         )
     }
 
