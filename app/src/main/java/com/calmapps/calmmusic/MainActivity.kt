@@ -92,6 +92,7 @@ import com.calmapps.calmmusic.ui.playbackQueueAlbumKey
 import com.calmapps.calmmusic.ui.songsForGenre
 import com.calmapps.calmmusic.ui.splitGenreLabels
 import com.calmapps.calmmusic.ui.AlbumsScreen
+import com.calmapps.calmmusic.ui.TagsScreen
 import com.calmapps.calmmusic.ui.AboutScreen
 import com.calmapps.calmmusic.ui.ArtistDetailsScreen
 import com.calmapps.calmmusic.ui.ArtistsScreen
@@ -1251,6 +1252,17 @@ fun CalmMusic(app: CalmMusic) {
                         },
                     )
                 }
+                composable(Screen.Tags.route) {
+                    TagsScreen(
+                        viewModel = viewModel,
+                        albums = libraryAlbums,
+                        isLoading = isLoadingAlbums,
+                        onAlbumClick = { album ->
+                            selectedAlbum = album
+                            navController.navigate(Screen.AlbumDetails.route) { launchSingleTop = true }
+                        },
+                    )
+                }
                 composable(Screen.Search.route) {
                     SearchScreen(
                         isAuthenticated = isStreamingAvailable,
@@ -2219,6 +2231,7 @@ fun getAppBarTitle(currentDestination: NavDestination?): String {
         currentDestination?.route == Screen.Playlists.route -> "Playlists"
         currentDestination?.route == Screen.Songs.route -> "Songs"
         currentDestination?.route == Screen.Albums.route -> "Albums"
+        currentDestination?.route == Screen.Tags.route -> "Tags"
         currentDestination?.route == Screen.AlbumDetails.route -> "Album"
         currentDestination?.route == Screen.Artists.route -> "Artists"
         currentDestination?.route == Screen.ArtistDetails.route -> "Artist"
