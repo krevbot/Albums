@@ -7,6 +7,9 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Shuffle
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
@@ -42,6 +45,9 @@ fun AlbumDetailsScreen(
     var songs by remember { mutableStateOf<List<SongUiModel>>(emptyList()) }
     var isLoading by remember { mutableStateOf(true) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
+    var albumTags by remember { mutableStateOf<List<String>>(emptyList()) }
+    var showTagDialog by remember { mutableStateOf(false) }
+    var newTagName by remember { mutableStateOf("") }
 
     val playbackState by viewModel.playbackState.collectAsState()
     val currentSongId = playbackState.currentSongId
@@ -57,6 +63,7 @@ fun AlbumDetailsScreen(
         errorMessage = null
         try {
             songs = viewModel.getAlbumSongsForDetails(album)
+            albumTags = viewModel.getAlbumTags(album.id)
         } catch (e: Exception) {
             errorMessage = e.message ?: "Failed to load album songs"
         } finally {
@@ -103,6 +110,24 @@ fun AlbumDetailsScreen(
 
             else -> {
                 Column(modifier = Modifier.fillMaxSize()) {
+                    Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
+                        TextMMD(text = "Album tags", fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                        if (albumTags.isEmpty()) {
+                            TextMMD(text = "No tags yet", fontSize = 13.sp)
+                        } else {
+                            albumTags.forEach { tag ->
+                                TextButton(onClick = {
+                                    viewModel.removeAlbumTag(album.id, tag)
+                                    albumTags = albumTags.filterNot { it == tag }
+                                }) {
+                                    TextMMD(text = "×  $tag")
+                                }
+                            }
+                        }
+                        TextButton(onClick = { newTagName = ""; showTagDialog = true }) {
+                            TextMMD(text = "Add tag")
+                        }
+                    }
                     if (discNumbers.size > 1) {
                         PrimaryTabRowMMD(selectedTabIndex = selectedDiscIndex) {
                             discNumbers.forEachIndexed { index, disc ->
@@ -146,6 +171,34 @@ fun AlbumDetailsScreen(
                     }
                 }
             }
+        }
+
+        if (showTagDialog && album != null) {
+            AlertDialog(
+                onDismissRequest = { showTagDialog = false },
+                title = { TextMMD(text = "Add album tag") },
+                text = {
+                    OutlinedTextField(
+                        value = newTagName,
+                        onValueChange = { newTagName = it },
+                        singleLine = true,
+                        label = { TextMMD(text = "Tag name") },
+                    )
+                },
+                confirmButton = {
+                    TextButton(onClick = {
+                        val normalized = newTagName.trim().replace(Regex("\\s+"), " ")
+                        if (normalized.isNotBlank() && albumTags.none { it.equals(normalized, true) }) {
+                            viewModel.addAlbumTag(album.id, normalized)
+                            albumTags = (albumTags + normalized).sortedBy { it.lowercase() }
+                        }
+                        showTagDialog = false
+                    }) { TextMMD(text = "Save") }
+                },
+                dismissButton = {
+                    TextButton(onClick = { showTagDialog = false }) { TextMMD(text = "Cancel") }
+                },
+            )
         }
 
         if (!isLoading && errorMessage == null && songs.isNotEmpty()) {
