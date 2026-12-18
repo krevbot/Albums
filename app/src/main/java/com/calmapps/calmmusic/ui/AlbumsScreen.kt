@@ -152,11 +152,29 @@ fun AlbumsScreen(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(start = 8.dp, top = 4.dp),
+                            .padding(start = 8.dp, end = 8.dp, top = 4.dp),
                         verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween,
                     ) {
                         TextButton(onClick = { isSortMenuExpanded = true }) {
                             TextMMD(text = "Sort: ${sortMode.label}", fontSize = 16.sp)
+                        }
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        ) {
+                            FloatingActionButtonMMD(onClick = onShuffleAlbumsClick) {
+                                Icon(
+                                    imageVector = Icons.Outlined.Shuffle,
+                                    contentDescription = "Shuffle albums randomly",
+                                )
+                            }
+                            FloatingActionButtonMMD(onClick = onShuffleLeastRecentlyPlayedAlbumsClick) {
+                                Icon(
+                                    imageVector = Icons.Outlined.AccessTime,
+                                    contentDescription = "Shuffle albums by least recently played",
+                                )
+                            }
                         }
                         if (isSortMenuExpanded) {
                             AlertDialog(
@@ -218,26 +236,6 @@ fun AlbumsScreen(
                             }
                         }
 
-                        Column(
-                            modifier = Modifier
-                                .align(Alignment.BottomEnd)
-                                .padding(16.dp),
-                            horizontalAlignment = Alignment.End,
-                            verticalArrangement = Arrangement.spacedBy(12.dp),
-                        ) {
-                            FloatingActionButtonMMD(onClick = onShuffleAlbumsClick) {
-                                Icon(
-                                    imageVector = Icons.Outlined.Shuffle,
-                                    contentDescription = "Shuffle albums randomly",
-                                )
-                            }
-                            FloatingActionButtonMMD(onClick = onShuffleLeastRecentlyPlayedAlbumsClick) {
-                                Icon(
-                                    imageVector = Icons.Outlined.AccessTime,
-                                    contentDescription = "Shuffle albums by least recently played",
-                                )
-                            }
-                        }
                     }
                 }
             }
