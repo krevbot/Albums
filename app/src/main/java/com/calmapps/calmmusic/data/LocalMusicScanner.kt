@@ -8,6 +8,7 @@ import androidx.core.net.toUri
 import androidx.documentfile.provider.DocumentFile
 import org.jaudiotagger.audio.AudioFileIO
 import org.jaudiotagger.tag.FieldKey
+import org.jaudiotagger.tag.TagTextField
 import org.jaudiotagger.tag.TagOptionSingleton
 import java.io.File
 import java.io.FileOutputStream
@@ -27,7 +28,7 @@ data class ScannedLocalAudio(
 
 object LocalMusicScanner {
     private const val TAG = "LocalMusicScanner"
-    private const val GENRE_METADATA_VERSION = 8
+    private const val GENRE_METADATA_VERSION = 9
     private val AUDIO_EXTENSIONS = setOf("mp3", "m4a", "aac", "flac", "wav", "ogg", "mp4", "opus")
 
     /**
@@ -276,7 +277,7 @@ object LocalMusicScanner {
                 discNumber = discStr?.substringBefore('/')?.trim()?.toIntOrNull(),
                 trackNumber = trackStr?.substringBefore('/')?.trim()?.toIntOrNull(),
                 durationMillis = durationStr?.toLongOrNull(),
-                year = yearStr?.take(4)?.trim()?.toIntOrNull(),
+                year = extractReleaseYear(listOf(yearStr)),
                 genre = rawGenre.normalizeTagString(),
                 lyrics = null,
             )
@@ -292,7 +293,7 @@ object LocalMusicScanner {
         // Lyrics are not exposed by MediaMetadataRetriever. Do not force a full-file jaudiotagger
         // parse for every unchanged audio file just to probe for lyrics; existing lyrics are
         // preserved below, and deep tag parsing remains available when other metadata is missing.
-        if (meta.albumArtist.isNullOrBlank() || meta.albumArtistSortName.isNullOrBlank() || meta.artistSortName.isNullOrBlank() || meta.genre.isNullOrBlank()) {
+        if (meta.year == null || meta.albumArtist.isNullOrBlank() || meta.albumArtistSortName.isNullOrBlank() || meta.artistSortName.isNullOrBlank() || meta.genre.isNullOrBlank()) {
             val tempFile = copyUriToTempFile(context, uri)
             if (tempFile != null) {
                 try {
@@ -301,6 +302,21 @@ object LocalMusicScanner {
                     val audioFile = AudioFileIO.read(tempFile)
                     val tag = audioFile.tag
                     if (tag != null) {
+                        if (meta.year == null) {
+                            // Read every release-date value; deliberately do not fall back to ORIGINALYEAR.
+                            val releaseDateValues = mutableListOf<String>()
+                            runCatching { tag.getAll(FieldKey.YEAR) }
+                                .getOrDefault(emptyList())
+                                .filterNotNullTo(releaseDateValues)
+                            runCatching { tag.getFields("DATE") }
+                                .getOrDefault(emptyList())
+                                .mapNotNull { (it as? TagTextField)?.content }
+                                .filterTo(releaseDateValues) { it.isNotBlank() }
+                            val releaseYear = extractReleaseYear(releaseDateValues)
+                            if (releaseYear != null) {
+                                meta = meta.copy(year = releaseYear)
+                            }
+                        }
                         val deepAlbumArtist = tag.getFirst(FieldKey.ALBUM_ARTIST)
                         val albumArtistSort = sequenceOf(
                             tag.getFirst("ALBUMARTISTSORT"),
@@ -383,6 +399,23 @@ object LocalMusicScanner {
             null
         }
     }
+}
+
+
+/**
+ * Returns the first valid four-digit release year from YEAR/DATE metadata values.
+ * Accepts bare years and dates whose first component is a four-digit year
+ * (for example 2001-07-17, 2001/07/17, or 2001.07.17).
+ */
+internal fun extractReleaseYear(values: Iterable<String?>): Int? {
+    val yearPattern = Regex("^(\\d{4})(?:$|[-/.T]\\d.*)$")
+    for (value in values) {
+        val normalized = value?.trim()?.takeIf { it.isNotEmpty() } ?: continue
+        val match = yearPattern.matchEntire(normalized) ?: continue
+        val year = match.groupValues[1].toIntOrNull() ?: continue
+        if (year in 1000..9999) return year
+    }
+    return null
 }
 
 private fun String?.normalizeTagString(): String? {

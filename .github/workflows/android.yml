@@ -6,6 +6,7 @@ on:
   push:
     branches:
       - rebuild/complete-calm-music
+      - rebuild/fix-missing-album-years
   pull_request:
     branches:
       - main
