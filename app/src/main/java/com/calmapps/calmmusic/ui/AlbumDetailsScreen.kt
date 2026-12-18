@@ -51,6 +51,7 @@ fun AlbumDetailsScreen(
 
     val playbackState by viewModel.playbackState.collectAsState()
     val currentSongId = playbackState.currentSongId
+    val albumId = album?.id
 
     val refreshTrigger by viewModel.libraryRefreshTrigger.collectAsState()
 
@@ -111,21 +112,23 @@ fun AlbumDetailsScreen(
             else -> {
                 Column(modifier = Modifier.fillMaxSize()) {
                     Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
-                        TextMMD(text = "Album tags", fontSize = 14.sp, fontWeight = FontWeight.Bold)
-                        if (albumTags.isEmpty()) {
-                            TextMMD(text = "No tags yet", fontSize = 13.sp)
-                        } else {
-                            albumTags.forEach { tag ->
-                                TextButton(onClick = {
-                                    viewModel.removeAlbumTag(album.id, tag)
-                                    albumTags = albumTags.filterNot { it == tag }
-                                }) {
-                                    TextMMD(text = "×  $tag")
+                        if (albumId != null) {
+                            TextMMD(text = "Album tags", fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                            if (albumTags.isEmpty()) {
+                                TextMMD(text = "No tags yet", fontSize = 13.sp)
+                            } else {
+                                albumTags.forEach { tag ->
+                                    TextButton(onClick = {
+                                        viewModel.removeAlbumTag(albumId, tag)
+                                        albumTags = albumTags.filterNot { it == tag }
+                                    }) {
+                                        TextMMD(text = "×  $tag")
+                                    }
                                 }
                             }
-                        }
-                        TextButton(onClick = { newTagName = ""; showTagDialog = true }) {
-                            TextMMD(text = "Add tag")
+                            TextButton(onClick = { newTagName = ""; showTagDialog = true }) {
+                                TextMMD(text = "Add tag")
+                            }
                         }
                     }
                     if (discNumbers.size > 1) {
@@ -173,7 +176,7 @@ fun AlbumDetailsScreen(
             }
         }
 
-        if (showTagDialog && album != null) {
+        if (showTagDialog && albumId != null) {
             AlertDialog(
                 onDismissRequest = { showTagDialog = false },
                 title = { TextMMD(text = "Add album tag") },
@@ -189,7 +192,7 @@ fun AlbumDetailsScreen(
                     TextButton(onClick = {
                         val normalized = newTagName.trim().replace(Regex("\\s+"), " ")
                         if (normalized.isNotBlank() && albumTags.none { it.equals(normalized, true) }) {
-                            viewModel.addAlbumTag(album.id, normalized)
+                            viewModel.addAlbumTag(albumId, normalized)
                             albumTags = (albumTags + normalized).sortedBy { it.lowercase() }
                         }
                         showTagDialog = false
