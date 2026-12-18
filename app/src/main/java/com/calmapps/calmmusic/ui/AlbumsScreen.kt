@@ -38,6 +38,25 @@ import com.mudita.mmd.components.lazy.LazyColumnMMD
 import com.mudita.mmd.components.text.TextMMD
 import android.text.format.DateUtils
 
+@Composable
+fun ShuffleActionButtons(
+    onShuffleClick: () -> Unit,
+    onLeastRecentlyPlayedClick: (() -> Unit)? = null,
+    shuffleDescription: String = "Shuffle albums",
+    leastRecentlyPlayedDescription: String = "Shuffle albums by least recently played",
+) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        FloatingActionButtonMMD(onClick = onShuffleClick) {
+            Icon(Icons.Outlined.Shuffle, contentDescription = shuffleDescription)
+        }
+        if (onLeastRecentlyPlayedClick != null) {
+            FloatingActionButtonMMD(onClick = onLeastRecentlyPlayedClick) {
+                Icon(Icons.Outlined.AccessTime, contentDescription = leastRecentlyPlayedDescription)
+            }
+        }
+    }
+}
+
 enum class AlbumSortMode(val label: String) {
     TITLE("Album title"),
     ARTIST("Artist"),
@@ -164,23 +183,11 @@ fun AlbumsScreen(
                         TextButton(onClick = { isSortMenuExpanded = true }) {
                             TextMMD(text = "Sort: ${sortMode.label}", fontSize = 16.sp)
                         }
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(4.dp),
-                        ) {
-                            FloatingActionButtonMMD(onClick = onShuffleAlbumsClick) {
-                                Icon(
-                                    imageVector = Icons.Outlined.Shuffle,
-                                    contentDescription = "Shuffle albums randomly",
-                                )
-                            }
-                            FloatingActionButtonMMD(onClick = onShuffleLeastRecentlyPlayedAlbumsClick) {
-                                Icon(
-                                    imageVector = Icons.Outlined.AccessTime,
-                                    contentDescription = "Shuffle albums by least recently played",
-                                )
-                            }
-                        }
+                        ShuffleActionButtons(
+                            onShuffleClick = onShuffleAlbumsClick,
+                            onLeastRecentlyPlayedClick = onShuffleLeastRecentlyPlayedAlbumsClick,
+                            shuffleDescription = "Shuffle albums randomly",
+                        )
                         if (isSortMenuExpanded) {
                             AlertDialog(
                                 onDismissRequest = { isSortMenuExpanded = false },
