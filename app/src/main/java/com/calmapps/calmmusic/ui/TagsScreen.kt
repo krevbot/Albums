@@ -1,7 +1,6 @@
 package com.calmapps.calmmusic.ui
 
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -9,10 +8,6 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.AccessTime
-import androidx.compose.material.icons.outlined.Shuffle
-import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -26,7 +21,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.calmapps.calmmusic.CalmMusicViewModel
-import com.mudita.mmd.components.buttons.FloatingActionButtonMMD
 import com.mudita.mmd.components.divider.HorizontalDividerMMD
 import com.mudita.mmd.components.lazy.LazyColumnMMD
 import com.mudita.mmd.components.text.TextMMD
@@ -94,7 +88,17 @@ fun TagsScreen(
                 androidx.compose.material3.TextButton(onClick = { selectedTag = null }) {
                     TextMMD(text = "← All tags")
                 }
-                TextMMD(text = selectedTag.orEmpty(), fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                    TextMMD(text = selectedTag.orEmpty(), fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                    if (taggedAlbums.isNotEmpty()) {
+                        ShuffleActionButtons(
+                            onShuffleClick = { onShuffleAlbumsClick(taggedAlbums) },
+                            onLeastRecentlyPlayedClick = { onShuffleLeastRecentlyPlayedAlbumsClick(taggedAlbums) },
+                            shuffleDescription = "Shuffle tagged albums",
+                            leastRecentlyPlayedDescription = "Shuffle tagged albums by least recently played",
+                        )
+                    }
+                }
             }
             if (taggedAlbums.isEmpty()) {
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -108,14 +112,7 @@ fun TagsScreen(
                             AlbumItem(album = album, onClick = { onAlbumClick(album) }, showDivider = index != taggedAlbums.lastIndex)
                         }
                     }
-                    Column(modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp), horizontalAlignment = Alignment.End) {
-                        FloatingActionButtonMMD(onClick = { onShuffleAlbumsClick(taggedAlbums) }) {
-                            Icon(Icons.Outlined.Shuffle, contentDescription = "Shuffle tagged albums")
-                        }
-                        FloatingActionButtonMMD(onClick = { onShuffleLeastRecentlyPlayedAlbumsClick(taggedAlbums) }) {
-                            Icon(Icons.Outlined.AccessTime, contentDescription = "Shuffle tagged albums by least recently played")
-                        }
-                    }
+
                 }
             }
         }
