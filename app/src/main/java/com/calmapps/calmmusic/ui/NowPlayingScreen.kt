@@ -19,6 +19,8 @@ import androidx.compose.material.icons.outlined.Shuffle
 import androidx.compose.material.icons.outlined.SkipNext
 import androidx.compose.material.icons.outlined.SkipPrevious
 import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.filled.FirstPage
+import androidx.compose.material.icons.filled.LastPage
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
@@ -148,7 +150,7 @@ fun NowPlayingScreen(
 
             Text(
                 text = title,
-                fontSize = if (isVideo) 24.sp else 34.sp,
+                fontSize = if (isVideo) 22.sp else 27.sp,
                 fontWeight = FontWeight.Black,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
@@ -156,7 +158,7 @@ fun NowPlayingScreen(
             Spacer(Modifier.height(6.dp))
             Text(
                 text = artist.ifBlank { " " },
-                fontSize = 19.sp,
+                fontSize = 17.sp,
                 fontWeight = FontWeight.SemiBold,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -168,41 +170,36 @@ fun NowPlayingScreen(
                         append(album)
                         albumYear?.takeIf { it > 0 }?.let { append(" ($it)") }
                     },
-                    fontSize = 17.sp,
+                    fontSize = 15.sp,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
             }
 
-            if (!isVideo) {
-                Spacer(Modifier.height(12.dp))
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    TrackLoveButton(
-                        artist = artist,
-                        track = title,
-                        modifier = Modifier.size(42.dp),
-                    )
-                    if (hasLyrics) {
-                        Spacer(Modifier.width(8.dp))
-                        OutlinedButton(onClick = onLyricsClick) {
-                            Text("Lyrics", fontSize = 13.sp)
-                        }
-                    }
-                }
-            }
         }
 
-        if (queueAlbums.isNotEmpty()) {
-            Text(
-                text = "${queueAlbums.size} albums in queue · View queue",
-                modifier = Modifier
-                    .align(Alignment.Start)
-                    .clickable { showQueueDialog = true }
-                    .padding(vertical = 5.dp, horizontal = 2.dp),
-                color = MaterialTheme.colorScheme.primary,
-                fontSize = 14.sp,
-                fontWeight = FontWeight.SemiBold,
-            )
+        if (!isVideo) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                OutlinedButton(
+                    onClick = { showQueueDialog = true },
+                    enabled = queueAlbums.isNotEmpty(),
+                    modifier = Modifier.weight(1f),
+                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp),
+                ) {
+                    Text("Queue · ${queueAlbums.size}", fontSize = 13.sp, maxLines = 1)
+                }
+                OutlinedButton(
+                    onClick = onLyricsClick,
+                    enabled = hasLyrics,
+                    modifier = Modifier.weight(1f),
+                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp),
+                ) {
+                    Text("Lyrics", fontSize = 13.sp, maxLines = 1)
+                }
+            }
         }
 
         Column(modifier = Modifier.fillMaxWidth()) {
@@ -228,69 +225,41 @@ fun NowPlayingScreen(
         Spacer(Modifier.height(12.dp))
 
         Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 22.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceEvenly,
             verticalAlignment = Alignment.CenterVertically,
         ) {
+            IconButton(onClick = onPreviousAlbumClick, enabled = canSkipToPreviousAlbum, modifier = Modifier.size(42.dp)) {
+                Icon(Icons.Filled.FirstPage, contentDescription = "Previous album", modifier = Modifier.size(25.dp))
+            }
+
             ButtonMMD(
                 onClick = onSeekBackwardClick,
-                modifier = Modifier.size(64.dp),
+                modifier = Modifier.size(54.dp),
                 colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.secondary),
             ) {
-                Icon(
-                    Icons.Outlined.SkipPrevious,
-                    contentDescription = "Previous song",
-                    modifier = Modifier.size(40.dp),
-                    tint = MaterialTheme.colorScheme.onSecondary,
-                )
+                Icon(Icons.Outlined.SkipPrevious, contentDescription = "Previous song", modifier = Modifier.size(32.dp), tint = MaterialTheme.colorScheme.onSecondary)
             }
 
             if (isLoading) {
-                CircularProgressIndicatorMMD(
-                    modifier = Modifier.size(54.dp),
-                    color = MaterialTheme.colorScheme.primary,
-                )
+                CircularProgressIndicatorMMD(modifier = Modifier.size(48.dp), color = MaterialTheme.colorScheme.primary)
             } else {
-                IconButton(onClick = onPlayPauseClick, modifier = Modifier.size(68.dp)) {
-                    Icon(
-                        if (isPlaying) Icons.Outlined.Pause else Icons.Outlined.PlayArrow,
-                        contentDescription = if (isPlaying) "Pause" else "Play",
-                        modifier = Modifier.size(48.dp),
-                    )
+                IconButton(onClick = onPlayPauseClick, modifier = Modifier.size(58.dp)) {
+                    Icon(if (isPlaying) Icons.Outlined.Pause else Icons.Outlined.PlayArrow, contentDescription = if (isPlaying) "Pause" else "Play", modifier = Modifier.size(44.dp))
                 }
             }
 
             ButtonMMD(
                 onClick = onSeekForwardClick,
-                modifier = Modifier.size(64.dp),
+                modifier = Modifier.size(54.dp),
                 colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.secondary),
             ) {
-                Icon(
-                    Icons.Outlined.SkipNext,
-                    contentDescription = "Next song",
-                    modifier = Modifier.size(40.dp),
-                    tint = MaterialTheme.colorScheme.onSecondary,
-                )
+                Icon(Icons.Outlined.SkipNext, contentDescription = "Next song", modifier = Modifier.size(32.dp), tint = MaterialTheme.colorScheme.onSecondary)
             }
-        }
 
-        Spacer(Modifier.height(10.dp))
-
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            OutlinedButton(
-                onClick = onPreviousAlbumClick,
-                enabled = canSkipToPreviousAlbum,
-                modifier = Modifier.weight(1f),
-            ) { Text("Previous album", fontSize = 12.sp, maxLines = 1) }
-            OutlinedButton(
-                onClick = onNextAlbumClick,
-                enabled = canSkipToNextAlbum,
-                modifier = Modifier.weight(1f),
-            ) { Text("Next album", fontSize = 12.sp, maxLines = 1) }
+            IconButton(onClick = onNextAlbumClick, enabled = canSkipToNextAlbum, modifier = Modifier.size(42.dp)) {
+                Icon(Icons.Filled.LastPage, contentDescription = "Next album", modifier = Modifier.size(25.dp))
+            }
         }
 
         Spacer(Modifier.height(6.dp))
@@ -300,6 +269,9 @@ fun NowPlayingScreen(
             horizontalArrangement = Arrangement.Center,
             verticalAlignment = Alignment.CenterVertically,
         ) {
+            if (!isVideo) {
+                TrackLoveButton(artist = artist, track = title, modifier = Modifier.size(42.dp))
+            }
             if (canAddToLibrary) {
                 IconButton(onClick = onAddToLibraryClick) {
                     Icon(Icons.Outlined.LibraryAdd, contentDescription = "Add to library")
