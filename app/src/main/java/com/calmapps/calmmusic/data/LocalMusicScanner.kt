@@ -307,7 +307,7 @@ object LocalMusicScanner {
                             runCatching { tag.getAll(FieldKey.YEAR) }
                                 .getOrDefault(emptyList())
                                 .filterNotNullTo(releaseDateValues)
-                            runCatching { tag.getAll("DATE") }
+                            runCatching { tag.getAll(FieldKey.DATE) }
                                 .getOrDefault(emptyList())
                                 .filterNotNullTo(releaseDateValues)
                             val releaseYear = extractReleaseYear(releaseDateValues)
