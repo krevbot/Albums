@@ -303,10 +303,13 @@ object LocalMusicScanner {
                     if (tag != null) {
                         if (meta.year == null) {
                             // Read every release-date value; deliberately do not fall back to ORIGINALYEAR.
-                            val releaseDateValues = sequence {
-                                yieldAll(tag.getAll(FieldKey.YEAR))
-                                yieldAll(tag.getAll("DATE"))
-                            }
+                            val releaseDateValues = mutableListOf<String>()
+                            runCatching { tag.getAll(FieldKey.YEAR) }
+                                .getOrDefault(emptyList())
+                                .filterNotNullTo(releaseDateValues)
+                            runCatching { tag.getAll("DATE") }
+                                .getOrDefault(emptyList())
+                                .filterNotNullTo(releaseDateValues)
                             val releaseYear = extractReleaseYear(releaseDateValues)
                             if (releaseYear != null) {
                                 meta = meta.copy(year = releaseYear)
@@ -403,7 +406,7 @@ object LocalMusicScanner {
  * (for example 2001-07-17, 2001/07/17, or 2001.07.17).
  */
 internal fun extractReleaseYear(values: Iterable<String?>): Int? {
-    val yearPattern = Regex("^\\s*(\\d{4})(?:$|[-/.T\\s].*)$")
+    val yearPattern = Regex("^\\s*(\\d{4})(?:$|\\d{4}|[-/.T]\\d.*|\\s+\\d.*)$")
     for (value in values) {
         val match = value?.let(yearPattern::matchEntire) ?: continue
         val year = match.groupValues[1].toIntOrNull() ?: continue
