@@ -2,19 +2,14 @@ package com.calmapps.calmmusic.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.outlined.Cloud
 import androidx.compose.material.icons.outlined.Download
 import androidx.compose.material.icons.outlined.LibraryAdd
-import androidx.compose.material.icons.outlined.LibraryAddCheck
 import androidx.compose.material.icons.outlined.Pause
 import androidx.compose.material.icons.outlined.PlayArrow
 import androidx.compose.material.icons.outlined.PlaylistAdd
@@ -23,6 +18,7 @@ import androidx.compose.material.icons.outlined.RepeatOne
 import androidx.compose.material.icons.outlined.Shuffle
 import androidx.compose.material.icons.outlined.SkipNext
 import androidx.compose.material.icons.outlined.SkipPrevious
+import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
@@ -30,6 +26,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -54,6 +51,14 @@ enum class RepeatMode {
     QUEUE,
     ONE,
 }
+
+data class QueueAlbumUiModel(
+    val key: String,
+    val title: String,
+    val artist: String,
+    val trackCount: Int,
+    val isCurrentlyPlaying: Boolean,
+)
 
 @Composable
 fun NowPlayingScreen(
@@ -92,8 +97,8 @@ fun NowPlayingScreen(
     onNextAlbumClick: () -> Unit = {},
     hasLyrics: Boolean = false,
     onLyricsClick: () -> Unit = {},
-    queueItems: List<String> = emptyList(),
-    queuePosition: Int? = null,
+    queueAlbums: List<QueueAlbumUiModel> = emptyList(),
+    onRemoveAlbumFromQueue: (String) -> Unit = {},
 ) {
     var showQueueDialog by remember { mutableStateOf(false) }
 
@@ -101,96 +106,31 @@ fun NowPlayingScreen(
         modifier = Modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.surface)
-            .clickable(
-                interactionSource = remember { MutableInteractionSource() },
-                indication = null
-            ) {}
-            .padding(16.dp),
+            .padding(horizontal = 20.dp, vertical = 14.dp),
         verticalArrangement = Arrangement.SpaceBetween,
-        horizontalAlignment = Alignment.CenterHorizontally
+        horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        // In-content top bar with back affordance (no Scaffold top app bar here)
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .clickable(onClick = onBackClick),
+                .clickable(onClick = onBackClick)
+                .padding(vertical = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Icon(
-                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                contentDescription = "Back",
-            )
-
-            Spacer(modifier = Modifier.width(12.dp))
-
-            Text(
-                text = "Now Playing",
-                fontSize = 18.sp,
-                fontWeight = FontWeight.Bold,
-            )
+            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+            Spacer(Modifier.width(12.dp))
+            Text("Now Playing", fontSize = 18.sp, fontWeight = FontWeight.Bold)
         }
-
-        Spacer(modifier = Modifier.height(16.dp))
 
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .weight(1f)
-                .padding(horizontal = 4.dp),
-            verticalArrangement = Arrangement.Bottom,
+                .padding(top = 18.dp, bottom = 8.dp),
+            verticalArrangement = Arrangement.Center,
+            horizontalAlignment = Alignment.Start,
         ) {
-            Text(
-                text = title,
-                fontSize = if (isVideo) 24.sp else 42.sp,
-                fontWeight = FontWeight.Black,
-                maxLines = if (isVideo) 1 else 2,
-                overflow = TextOverflow.Ellipsis
-            )
-
-            if (!isVideo) {
-                Spacer(modifier = Modifier.height(8.dp))
-
-                Text(
-                    text = artist,
-                    fontSize = 20.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-
-                val hasAlbum = !album.isNullOrBlank()
-                if (hasAlbum) {
-                    Spacer(modifier = Modifier.height(4.dp))
-
-                    Text(
-                        text = buildString {
-                            append(album!!)
-                            albumYear?.takeIf { it > 0 }?.let { append(" ($it)") }
-                        },
-                        fontSize = 20.sp,
-                        fontWeight = FontWeight.Medium,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-
-                if (hasLyrics) {
-                    OutlinedButton(
-                        onClick = onLyricsClick,
-                        modifier = Modifier.align(Alignment.Start),
-                    ) { Text("Lyrics", fontSize = 14.sp) }
-                }
-
-                TrackLoveButton(
-                    artist = artist,
-                    track = title,
-                    modifier = Modifier.align(Alignment.End).size(44.dp),
-                )
-            }
-
             if (isVideo && player != null) {
-                Spacer(modifier = Modifier.height(16.dp))
-
                 AndroidView(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -201,123 +141,140 @@ fun NowPlayingScreen(
                             this.player = player
                         }
                     },
-                    update = { view ->
-                        view.player = player
-                    },
+                    update = { it.player = player },
                 )
+                Spacer(Modifier.height(18.dp))
+            }
+
+            Text(
+                text = title,
+                fontSize = if (isVideo) 24.sp else 34.sp,
+                fontWeight = FontWeight.Black,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Spacer(Modifier.height(6.dp))
+            Text(
+                text = artist.ifBlank { " " },
+                fontSize = 19.sp,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            if (!album.isNullOrBlank() && !isVideo) {
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    text = buildString {
+                        append(album)
+                        albumYear?.takeIf { it > 0 }?.let { append(" ($it)") }
+                    },
+                    fontSize = 17.sp,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+
+            if (!isVideo) {
+                Spacer(Modifier.height(12.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    TrackLoveButton(
+                        artist = artist,
+                        track = title,
+                        modifier = Modifier.size(42.dp),
+                    )
+                    if (hasLyrics) {
+                        Spacer(Modifier.width(8.dp))
+                        OutlinedButton(onClick = onLyricsClick) {
+                            Text("Lyrics", fontSize = 13.sp)
+                        }
+                    }
+                }
             }
         }
 
-        if (queueItems.isNotEmpty() && queuePosition != null) {
+        if (queueAlbums.isNotEmpty()) {
             Text(
-                text = "${queuePosition + 1} of ${queueItems.size} · View queue",
+                text = "${queueAlbums.size} albums in queue · View queue",
                 modifier = Modifier
-                    .align(Alignment.End)
+                    .align(Alignment.Start)
                     .clickable { showQueueDialog = true }
-                    .padding(vertical = 6.dp, horizontal = 4.dp),
+                    .padding(vertical = 5.dp, horizontal = 2.dp),
                 color = MaterialTheme.colorScheme.primary,
                 fontSize = 14.sp,
                 fontWeight = FontWeight.SemiBold,
             )
         }
 
-        Spacer(modifier = Modifier.height(10.dp))
-
-        Column(
-            modifier = Modifier.fillMaxWidth(),
-        ) {
+        Column(modifier = Modifier.fillMaxWidth()) {
             SliderMMD(
                 modifier = Modifier.fillMaxWidth(),
                 value = if (duration > 0) currentPosition.toFloat() / duration else 0f,
                 onValueChange = { value ->
                     if (duration > 0) {
-                        val newPosition = (value * duration).toLong().coerceIn(0L, duration)
-                        onSeek(newPosition)
+                        onSeek((value * duration).toLong().coerceIn(0L, duration))
                     }
                 },
             )
-
-            Spacer(modifier = Modifier.height(8.dp))
-
+            Spacer(Modifier.height(6.dp))
             Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 12.dp),
-                horizontalArrangement = Arrangement.SpaceBetween
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
             ) {
-                Text(
-                    text = formatDurationMillisNonNull(currentPosition),
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.SemiBold,
-                )
-                Text(
-                    text = formatDurationMillisNonNull(duration),
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.SemiBold,
-                )
+                Text(formatDurationMillisNonNull(currentPosition), fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                Text(formatDurationMillisNonNull(duration), fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
             }
         }
 
-        Spacer(modifier = Modifier.height(16.dp))
+        Spacer(Modifier.height(12.dp))
 
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 32.dp),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 22.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
+            verticalAlignment = Alignment.CenterVertically,
         ) {
             ButtonMMD(
                 onClick = onSeekBackwardClick,
-                modifier = Modifier.size(72.dp),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = MaterialTheme.colorScheme.secondary
-                )
-
+                modifier = Modifier.size(64.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.secondary),
             ) {
                 Icon(
-                    imageVector = Icons.Outlined.SkipPrevious,
-                    modifier = Modifier.size(46.dp),
-                    contentDescription = "Previous Song",
-                    tint = MaterialTheme.colorScheme.onSecondary
+                    Icons.Outlined.SkipPrevious,
+                    contentDescription = "Previous song",
+                    modifier = Modifier.size(40.dp),
+                    tint = MaterialTheme.colorScheme.onSecondary,
                 )
             }
 
             if (isLoading) {
                 CircularProgressIndicatorMMD(
-                    modifier = Modifier.size(56.dp),
-                    color = MaterialTheme.colorScheme.primary
+                    modifier = Modifier.size(54.dp),
+                    color = MaterialTheme.colorScheme.primary,
                 )
             } else {
-                IconButton(
-                    onClick = onPlayPauseClick,
-                    modifier = Modifier.size(72.dp)
-                ) {
+                IconButton(onClick = onPlayPauseClick, modifier = Modifier.size(68.dp)) {
                     Icon(
-                        imageVector = if (isPlaying) Icons.Outlined.Pause else Icons.Outlined.PlayArrow,
+                        if (isPlaying) Icons.Outlined.Pause else Icons.Outlined.PlayArrow,
                         contentDescription = if (isPlaying) "Pause" else "Play",
-                        modifier = Modifier.size(46.dp),
+                        modifier = Modifier.size(48.dp),
                     )
                 }
             }
 
             ButtonMMD(
                 onClick = onSeekForwardClick,
-                modifier = Modifier.size(72.dp),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = MaterialTheme.colorScheme.secondary
-                )
+                modifier = Modifier.size(64.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.secondary),
             ) {
                 Icon(
-                    imageVector = Icons.Outlined.SkipNext,
-                    modifier = Modifier.size(46.dp),
-                    contentDescription = "Next Song",
-                    tint = MaterialTheme.colorScheme.onSecondary
+                    Icons.Outlined.SkipNext,
+                    contentDescription = "Next song",
+                    modifier = Modifier.size(40.dp),
+                    tint = MaterialTheme.colorScheme.onSecondary,
                 )
             }
         }
 
-        Spacer(modifier = Modifier.height(10.dp))
+        Spacer(Modifier.height(10.dp))
 
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -328,148 +285,58 @@ fun NowPlayingScreen(
                 onClick = onPreviousAlbumClick,
                 enabled = canSkipToPreviousAlbum,
                 modifier = Modifier.weight(1f),
-            ) {
-                Text(text = "Previous album", fontSize = 13.sp, maxLines = 1)
-            }
+            ) { Text("Previous album", fontSize = 12.sp, maxLines = 1) }
             OutlinedButton(
                 onClick = onNextAlbumClick,
                 enabled = canSkipToNextAlbum,
                 modifier = Modifier.weight(1f),
-            ) {
-                Text(text = "Next album", fontSize = 13.sp, maxLines = 1)
-            }
+            ) { Text("Next album", fontSize = 12.sp, maxLines = 1) }
         }
 
-        Spacer(modifier = Modifier.height(10.dp))
+        Spacer(Modifier.height(6.dp))
 
-        // Bottom row for secondary actions (e.g. shuffle, repeat, add to playlist / library)
         Row(
             modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically
+            horizontalArrangement = Arrangement.Center,
+            verticalAlignment = Alignment.CenterVertically,
         ) {
             if (canAddToLibrary) {
                 IconButton(onClick = onAddToLibraryClick) {
-                    Icon(
-                        imageVector = Icons.Outlined.LibraryAdd,
-                        contentDescription = "Add to library",
-                    )
+                    Icon(Icons.Outlined.LibraryAdd, contentDescription = "Add to library")
                 }
             }
-
             if (canDownload) {
                 if (isDownloadInProgress) {
                     IconButton(onClick = onCancelDownloadClick) {
                         CircularProgressIndicatorMMD(
-                            modifier = Modifier.size(24.dp),
+                            modifier = Modifier.size(22.dp),
                             color = MaterialTheme.colorScheme.primary,
                         )
                     }
                 } else {
                     IconButton(onClick = onDownloadClick) {
-                        Icon(
-                            imageVector = Icons.Outlined.Download,
-                            contentDescription = "Download",
-                        )
+                        Icon(Icons.Outlined.Download, contentDescription = "Download")
                     }
                 }
             }
-
             IconButton(onClick = onAddToPlaylistClick) {
-                Icon(
-                    imageVector = Icons.Outlined.PlaylistAdd,
-                    contentDescription = "Add to playlist",
-                )
+                Icon(Icons.Outlined.PlaylistAdd, contentDescription = "Add to playlist")
             }
-
             IconButton(onClick = onShuffleClick) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Icon(
-                        imageVector = Icons.Outlined.Shuffle,
-                        contentDescription = "Shuffle queue",
-                    )
-                    if (isShuffleOn) {
-                        Spacer(modifier = Modifier.height(2.dp))
-                        Box(
-                            modifier = Modifier
-                                .size(4.dp)
-                                .background(
-                                    color = MaterialTheme.colorScheme.primary,
-                                    shape = CircleShape,
-                                ),
-                        )
-                    }
+                    Icon(Icons.Outlined.Shuffle, contentDescription = "Shuffle queue")
+                    if (isShuffleOn) ActiveControlDot()
                 }
             }
-
             IconButton(onClick = onRepeatClick) {
-                val (icon, description, isActive) = when (repeatMode) {
+                val (icon, description, active) = when (repeatMode) {
                     RepeatMode.OFF -> Triple(Icons.Outlined.Repeat, "Repeat off", false)
                     RepeatMode.QUEUE -> Triple(Icons.Outlined.Repeat, "Repeat queue", true)
                     RepeatMode.ONE -> Triple(Icons.Outlined.RepeatOne, "Repeat current song", true)
                 }
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Icon(
-                        imageVector = icon,
-                        contentDescription = description,
-                    )
-                    if (isActive) {
-                        Spacer(modifier = Modifier.height(2.dp))
-                        Box(
-                            modifier = Modifier
-                                .size(4.dp)
-                                .background(
-                                    color = MaterialTheme.colorScheme.primary,
-                                    shape = CircleShape,
-                                ),
-                        )
-                    }
-                }
-            }
-
-            Spacer(modifier = Modifier.weight(1f))
-
-            val isLocal = sourceType == "LOCAL_FILE" || sourceType == "YOUTUBE_DOWNLOAD"
-            if (!isLocal) {
-                Box(
-                    modifier = Modifier
-                        .background(
-                            color = MaterialTheme.colorScheme.onSurface,
-                            shape = CircleShape
-                        )
-                        .padding(12.dp, 4.dp)
-                ) {
-                    Spacer(modifier = Modifier.height(8.dp))
-
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(
-                            imageVector = Icons.Outlined.Cloud,
-                            contentDescription = "Streaming source",
-                            modifier = Modifier.size(20.dp),
-                            tint = MaterialTheme.colorScheme.surface
-                        )
-
-//                        if (!streamResolverLabel.isNullOrBlank()) {
-//                            Spacer(modifier = Modifier.width(6.dp))
-//                            Text(
-//                                text = streamResolverLabel,
-//                                fontSize = 12.sp,
-//                                color = MaterialTheme.colorScheme.surface,
-//                                maxLines = 1,
-//                                overflow = TextOverflow.Ellipsis,
-//                            )
-//                        }
-
-                        if (isInLibrary) {
-                            Spacer(modifier = Modifier.width(12.dp))
-
-                            Icon(
-                                imageVector = Icons.Outlined.LibraryAddCheck,
-                                contentDescription = "In Library",
-                                modifier = Modifier.size(20.dp),
-                                tint = MaterialTheme.colorScheme.surface
-                            )
-                        }
-                    }
+                    Icon(icon, contentDescription = description)
+                    if (active) ActiveControlDot()
                 }
             }
         }
@@ -478,38 +345,71 @@ fun NowPlayingScreen(
     if (showQueueDialog) {
         AlertDialog(
             onDismissRequest = { showQueueDialog = false },
-            title = { Text("Playback queue (${queueItems.size})") },
+            title = { Text("Playback queue · ${queueAlbums.size} albums") },
             text = {
-                LazyColumn(modifier = Modifier.heightIn(max = 420.dp)) {
-                    itemsIndexed(queueItems) { index, item ->
-                        Text(
-                            text = "${index + 1}. ${item}",
+                LazyColumn(modifier = Modifier.heightIn(max = 440.dp)) {
+                    items(queueAlbums, key = { it.key }) { item ->
+                        Row(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .background(
-                                    if (index == queuePosition) MaterialTheme.colorScheme.secondaryContainer
-                                    else MaterialTheme.colorScheme.surface
+                                    if (item.isCurrentlyPlaying) MaterialTheme.colorScheme.secondaryContainer
+                                    else MaterialTheme.colorScheme.surface,
                                 )
-                                .padding(horizontal = 12.dp, vertical = 10.dp),
-                            color = if (index == queuePosition) MaterialTheme.colorScheme.onSecondaryContainer
-                                else MaterialTheme.colorScheme.onSurface,
-                            fontWeight = if (index == queuePosition) FontWeight.Bold else FontWeight.Normal,
-                        )
+                                .padding(start = 12.dp, end = 4.dp, top = 10.dp, bottom = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    item.title,
+                                    fontWeight = if (item.isCurrentlyPlaying) FontWeight.Bold else FontWeight.SemiBold,
+                                    maxLines = 2,
+                                    overflow = TextOverflow.Ellipsis,
+                                    color = if (item.isCurrentlyPlaying) MaterialTheme.colorScheme.onSecondaryContainer
+                                    else MaterialTheme.colorScheme.onSurface,
+                                )
+                                Text(
+                                    "${item.artist} · ${item.trackCount} tracks",
+                                    fontSize = 12.sp,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                                if (item.isCurrentlyPlaying) {
+                                    Text(
+                                        "NOW PLAYING",
+                                        fontSize = 10.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = MaterialTheme.colorScheme.primary,
+                                    )
+                                }
+                            }
+                            IconButton(onClick = { onRemoveAlbumFromQueue(item.key) }) {
+                                Icon(Icons.Outlined.Close, contentDescription = "Remove ${item.title} from queue")
+                            }
+                        }
                     }
                 }
             },
             confirmButton = {
-                androidx.compose.material3.TextButton(onClick = { showQueueDialog = false }) {
-                    Text("Close")
-                }
+                TextButton(onClick = { showQueueDialog = false }) { Text("Close") }
             },
         )
     }
 }
 
-private fun formatDurationMillisNonNull(millis: Long): String {
-    return com.calmapps.calmmusic.formatDurationMillis(millis) ?: "0:00"
+@Composable
+private fun ActiveControlDot() {
+    Spacer(Modifier.height(2.dp))
+    Box(
+        modifier = Modifier
+            .size(4.dp)
+            .background(MaterialTheme.colorScheme.primary, CircleShape),
+    )
 }
+
+private fun formatDurationMillisNonNull(millis: Long): String =
+    com.calmapps.calmmusic.formatDurationMillis(millis) ?: "0:00"
 
 @Preview(showBackground = true)
 @Composable
@@ -531,16 +431,5 @@ private fun NowPlayingScreenPreview() {
         onShuffleClick = {},
         onRepeatClick = {},
         onAddToPlaylistClick = {},
-        isVideo = false,
-        player = null,
-        canDownload = false,
-        isDownloadInProgress = false,
-        onDownloadClick = {},
-        onCancelDownloadClick = {},
-        canAddToLibrary = false,
-        onAddToLibraryClick = {},
-        isInLibrary = true,
-        sourceType = "YOUTUBE",
-        streamResolverLabel = "Innertube/Piped",
     )
 }
