@@ -11,6 +11,7 @@ import androidx.compose.material.icons.outlined.PersonOutline
 import androidx.compose.material.icons.outlined.Radio // Add this import
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material.icons.outlined.LocalOffer
 import androidx.compose.ui.graphics.vector.ImageVector
 
 sealed class Screen(val route: String, val label: String, val icon: ImageVector) {
@@ -21,6 +22,7 @@ sealed class Screen(val route: String, val label: String, val icon: ImageVector)
     object Artists : Screen("artists", "Artists", Icons.Outlined.PersonOutline)
     object Songs : Screen("songs", "Songs", Icons.AutoMirrored.Outlined.QueueMusic)
     object Albums : Screen("albums", "Albums", Icons.Outlined.Album)
+    object Tags : Screen("tags", "Tags", Icons.Outlined.LocalOffer)
     object AlbumDetails : Screen("albumDetails", "Album", Icons.Outlined.Album)
     object Genres : Screen("genres", "Genres", Icons.Outlined.LibraryMusic)
     object GenreDetails : Screen("genreDetails", "Genre", Icons.Outlined.Album)
@@ -38,5 +40,5 @@ val navItems = listOf(
     Screen.Genres,
     Screen.Artists,
     Screen.Albums,
-    Screen.Songs,
+    Screen.Tags,
 )
