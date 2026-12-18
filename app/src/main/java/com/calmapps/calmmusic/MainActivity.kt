@@ -88,6 +88,7 @@ import com.calmapps.calmmusic.ui.GenresScreen
 import com.calmapps.calmmusic.ui.albumCountForGenre
 import com.calmapps.calmmusic.ui.AlbumNavigationDirection
 import com.calmapps.calmmusic.ui.findAdjacentAlbumStartIndex
+import com.calmapps.calmmusic.ui.playbackQueueAlbumKey
 import com.calmapps.calmmusic.ui.songsForGenre
 import com.calmapps.calmmusic.ui.splitGenreLabels
 import com.calmapps.calmmusic.ui.AlbumsScreen
@@ -1700,10 +1701,23 @@ fun CalmMusic(app: CalmMusic) {
                     showAddToPlaylistDialog = true
                 },
                 onBackClick = { showNowPlaying = false },
-                queueItems = playbackState.playbackQueue.map { queueSong ->
-                    "${queueSong.title} — ${queueSong.artist}"
+                queueAlbums = playbackState.playbackQueue
+                    .groupBy(::playbackQueueAlbumKey)
+                    .map { (albumKey, albumTracks) ->
+                        val firstTrack = albumTracks.first()
+                        com.calmapps.calmmusic.ui.QueueAlbumUiModel(
+                            key = albumKey,
+                            title = firstTrack.album?.takeIf { it.isNotBlank() } ?: "Unknown album",
+                            artist = firstTrack.artist,
+                            trackCount = albumTracks.size,
+                            isCurrentlyPlaying = playbackState.nowPlayingSong?.let {
+                                playbackQueueAlbumKey(it) == albumKey
+                            } == true,
+                        )
+                    },
+                onRemoveAlbumFromQueue = { albumKey ->
+                    viewModel.removeAlbumFromQueue(albumKey, localMediaController)
                 },
-                queuePosition = playbackState.playbackQueueIndex,
                 hasLyrics = !song.lyrics.isNullOrBlank(),
                 onLyricsClick = { showLyrics = true },
                 isVideo = isLocalVideo,
