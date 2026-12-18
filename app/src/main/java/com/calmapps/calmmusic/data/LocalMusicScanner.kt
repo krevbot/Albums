@@ -408,9 +408,10 @@ object LocalMusicScanner {
  * (for example 2001-07-17, 2001/07/17, or 2001.07.17).
  */
 internal fun extractReleaseYear(values: Iterable<String?>): Int? {
-    val yearPattern = Regex("^\\s*(\\d{4})(?:$|\\d{4}|[-/.T]\\d.*|\\s+\\d.*)$")
+    val yearPattern = Regex("^(\\d{4})(?:$|[-/.T]\\d.*)$")
     for (value in values) {
-        val match = value?.let(yearPattern::matchEntire) ?: continue
+        val normalized = value?.trim()?.takeIf { it.isNotEmpty() } ?: continue
+        val match = yearPattern.matchEntire(normalized) ?: continue
         val year = match.groupValues[1].toIntOrNull() ?: continue
         if (year in 1000..9999) return year
     }
