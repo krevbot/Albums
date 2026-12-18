@@ -19,6 +19,7 @@ import com.apple.android.music.playback.model.PlaybackRepeatMode
 import com.calmapps.calmmusic.data.AlbumEntity
 import com.calmapps.calmmusic.data.AlbumPlayHistoryEntity
 import com.calmapps.calmmusic.data.AlbumTrackProgressEntity
+import com.calmapps.calmmusic.data.AlbumTagEntity
 import com.calmapps.calmmusic.data.isAlbumCompletionSatisfied
 import com.calmapps.calmmusic.data.artistSortKey
 import com.calmapps.calmmusic.data.ArtistEntity
@@ -75,6 +76,7 @@ class CalmMusicViewModel(
     private val playlistDao by lazy { database.playlistDao() }
     private val albumPlayHistoryDao by lazy { database.albumPlayHistoryDao() }
     private val albumTrackProgressDao by lazy { database.albumTrackProgressDao() }
+    private val albumTagDao by lazy { database.albumTagDao() }
     private val albumProgressMutex = Mutex()
     private val libraryRepository: LibraryRepository by lazy { LibraryRepository(app) }
     private val nowPlayingStorage: NowPlayingStorage by lazy { app.nowPlayingStorage }
@@ -285,6 +287,26 @@ class CalmMusicViewModel(
                 _playbackState.value = newState
                 persistPlaybackSnapshot(newState)
             }
+        }
+    }
+
+    suspend fun getAlbumTags(albumId: String): List<String> = withContext(Dispatchers.IO) {
+        albumTagDao.getTagsForAlbum(albumId)
+    }
+
+    fun addAlbumTag(albumId: String, tagName: String) {
+        val normalized = tagName.trim().replace(Regex("\\s+"), " ")
+        if (normalized.isBlank()) return
+        viewModelScope.launch(Dispatchers.IO) {
+            albumTagDao.addTag(AlbumTagEntity(albumId = albumId, tagName = normalized))
+            withContext(Dispatchers.Main) { _libraryRefreshTrigger.value += 1 }
+        }
+    }
+
+    fun removeAlbumTag(albumId: String, tagName: String) {
+        viewModelScope.launch(Dispatchers.IO) {
+            albumTagDao.removeTag(albumId, tagName)
+            withContext(Dispatchers.Main) { _libraryRefreshTrigger.value += 1 }
         }
     }
 
