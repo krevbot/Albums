@@ -294,6 +294,14 @@ class CalmMusicViewModel(
         albumTagDao.getTagsForAlbum(albumId)
     }
 
+    suspend fun getAllAlbumTags(): List<String> = withContext(Dispatchers.IO) {
+        albumTagDao.getAllTags()
+    }
+
+    suspend fun getAlbumIdsForTag(tagName: String): List<String> = withContext(Dispatchers.IO) {
+        albumTagDao.getAlbumIdsForTag(tagName)
+    }
+
     fun addAlbumTag(albumId: String, tagName: String) {
         val normalized = tagName.trim().replace(Regex("\\s+"), " ")
         if (normalized.isBlank()) return
