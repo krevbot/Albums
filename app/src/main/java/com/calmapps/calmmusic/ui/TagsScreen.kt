@@ -32,6 +32,8 @@ fun TagsScreen(
     albums: List<AlbumUiModel>,
     isLoading: Boolean,
     onAlbumClick: (AlbumUiModel) -> Unit,
+    onShuffleAlbumsClick: (List<AlbumUiModel>) -> Unit,
+    onShuffleLeastRecentlyPlayedAlbumsClick: (List<AlbumUiModel>) -> Unit,
 ) {
     var tags by remember { mutableStateOf<List<String>>(emptyList()) }
     var selectedTag by remember { mutableStateOf<String?>(null) }
@@ -94,10 +96,20 @@ fun TagsScreen(
                     TextMMD(text = "No albums found for this tag.")
                 }
             } else {
-                LazyColumnMMD(contentPadding = PaddingValues(16.dp)) {
-                    items(taggedAlbums.size) { index ->
-                        val album = taggedAlbums[index]
-                        AlbumItem(album = album, onClick = { onAlbumClick(album) }, showDivider = index != taggedAlbums.lastIndex)
+                Box(modifier = Modifier.fillMaxSize()) {
+                    LazyColumnMMD(contentPadding = PaddingValues(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 152.dp)) {
+                        items(taggedAlbums.size) { index ->
+                            val album = taggedAlbums[index]
+                            AlbumItem(album = album, onClick = { onAlbumClick(album) }, showDivider = index != taggedAlbums.lastIndex)
+                        }
+                    }
+                    Column(modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp), horizontalAlignment = Alignment.End) {
+                        FloatingActionButtonMMD(onClick = { onShuffleAlbumsClick(taggedAlbums) }) {
+                            Icon(Icons.Outlined.Shuffle, contentDescription = "Shuffle tagged albums")
+                        }
+                        FloatingActionButtonMMD(onClick = { onShuffleLeastRecentlyPlayedAlbumsClick(taggedAlbums) }) {
+                            Icon(Icons.Outlined.AccessTime, contentDescription = "Shuffle tagged albums by least recently played")
+                        }
                     }
                 }
             }
