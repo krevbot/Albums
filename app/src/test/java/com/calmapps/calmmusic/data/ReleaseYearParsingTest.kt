@@ -39,6 +39,7 @@ class ReleaseYearParsingTest {
     fun ignoresMissingInvalidAndOriginalYearStyleValues() {
         assertEquals(null, extractReleaseYear(listOf(null, "", " ", "unknown", "abc-07-17", "001-07-17")))
         assertEquals(null, extractReleaseYear(listOf("1999 original release")))
+        assertEquals(null, extractReleaseYear(listOf("2001abc")))
     }
 
     @Test
