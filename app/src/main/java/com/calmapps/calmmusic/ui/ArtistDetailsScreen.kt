@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Shuffle
+import androidx.compose.material.icons.outlined.AccessTime
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
@@ -42,6 +43,7 @@ fun ArtistDetailsScreen(
     onAddToPlaylistClick: (SongUiModel) -> Unit,
     onAlbumClick: (AlbumUiModel) -> Unit,
     onShuffleAlbumsClick: (List<SongUiModel>) -> Unit,
+    onShuffleLeastRecentlyPlayedAlbumsClick: (List<SongUiModel>) -> Unit,
     onShuffleSongsClick: (List<SongUiModel>) -> Unit,
 ) {
     var songs by remember { mutableStateOf<List<SongUiModel>>(emptyList()) }
@@ -196,19 +198,19 @@ fun ArtistDetailsScreen(
         }
 
         if (!isLoading && errorMessage == null && songs.isNotEmpty()) {
-            FloatingActionButtonMMD(
-                modifier = Modifier
-                    .align(Alignment.BottomEnd)
-                    .padding(16.dp),
-                onClick = {
-                    if (selectedTab == 0) onShuffleAlbumsClick(songs)
-                    else onShuffleSongsClick(songs)
-                },
-            ) {
-                Icon(
-                    imageVector = Icons.Outlined.Shuffle,
-                    contentDescription = if (selectedTab == 0) "Shuffle artist albums" else "Shuffle artist songs",
-                )
+            if (selectedTab == 0 && albums.isNotEmpty()) {
+                Column(modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp), horizontalAlignment = Alignment.End) {
+                    FloatingActionButtonMMD(onClick = { onShuffleAlbumsClick(songs) }) {
+                        Icon(Icons.Outlined.Shuffle, contentDescription = "Shuffle artist albums")
+                    }
+                    FloatingActionButtonMMD(onClick = { onShuffleLeastRecentlyPlayedAlbumsClick(songs) }) {
+                        Icon(Icons.Outlined.AccessTime, contentDescription = "Shuffle artist albums by least recently played")
+                    }
+                }
+            } else if (selectedTab == 1) {
+                FloatingActionButtonMMD(modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp), onClick = { onShuffleSongsClick(songs) }) {
+                    Icon(Icons.Outlined.Shuffle, contentDescription = "Shuffle artist songs")
+                }
             }
         }
     }
