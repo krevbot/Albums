@@ -7,6 +7,7 @@ on:
     branches:
       - rebuild/complete-calm-music
       - rebuild/fix-missing-album-years
+      - rebuild/album-queue-and-now-playing-redesign
   pull_request:
     branches:
       - main
