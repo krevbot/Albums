@@ -168,3 +168,32 @@ fun buildLeastRecentlyPlayedAlbumShuffleQueue(
         .flatMap { timestamp -> groupsByTimestamp[timestamp].orEmpty().shuffled(random) }
         .flatMap { it.tracks }
 }
+
+
+/** Stable grouping key for displaying and editing albums in the playback queue. */
+fun playbackQueueAlbumKey(song: SongUiModel): String =
+    albumHistoryKey(song) ?: "single:${song.id}"
+
+/**
+ * Removes an album from the playback queue. If it is the album currently
+ * playing, retain only the current track so it can finish; otherwise remove
+ * every track belonging to that album.
+ */
+fun removeAlbumFromPlaybackQueue(
+    queue: List<SongUiModel>,
+    currentIndex: Int,
+    albumKey: String,
+): List<SongUiModel> {
+    if (albumKey.isBlank()) return queue
+    val currentSong = queue.getOrNull(currentIndex)
+    val currentAlbumKey = currentSong?.let(::playbackQueueAlbumKey)
+
+    return queue.filter { song ->
+        val songAlbumKey = playbackQueueAlbumKey(song)
+        when {
+            songAlbumKey != albumKey -> true
+            albumKey == currentAlbumKey -> song.id == currentSong?.id
+            else -> false
+        }
+    }
+}
