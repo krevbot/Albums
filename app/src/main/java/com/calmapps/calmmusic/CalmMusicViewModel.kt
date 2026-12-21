@@ -4,6 +4,7 @@ import android.app.Application
 import android.net.Uri
 import android.os.SystemClock
 import android.util.Log
+import android.util.Log
 import androidx.annotation.OptIn
 import androidx.documentfile.provider.DocumentFile
 import androidx.lifecycle.AndroidViewModel
@@ -694,6 +695,7 @@ class CalmMusicViewModel(
 
         val song = queue[startIndex]
         val repeatMode = previous.repeatMode
+        Log.i("AlbumsQueueDiag", "startPlaybackFromQueue requested index=$startIndex queueSize=${queue.size} songId=${song.id} source=${song.sourceType} isNewQueue=$isNewQueue")
 
         val queueEntities = queue.map { it.toQueueEntity() }
         val shouldShowInitialBuffering = song.sourceType != "LOCAL_FILE" && song.sourceType != "YOUTUBE_DOWNLOAD"
@@ -1234,6 +1236,9 @@ class CalmMusicViewModel(
                 val duration = controller.duration
                 val playbackState = controller.playbackState
                 val isBufferingNow = !isLocalFile && playbackState == Player.STATE_BUFFERING
+                if (playbackState == Player.STATE_IDLE || playbackState == Player.STATE_ENDED) {
+                    Log.w("AlbumsQueueDiag", "monitor observed state=$playbackState isPlaying=$isPlaying playWhenReady=${controller.playWhenReady} mediaId=${controller.currentMediaItem?.mediaId} mediaIndex=${controller.currentMediaItemIndex} mediaCount=${controller.mediaItemCount} queueIndex=${state.playbackQueueIndex} queueSize=${queue.size} songId=${currentSong?.id} positionMs=$position durationMs=$duration")
+                }
 
                 // Count meaningful listening from Media3's live playback state,
                 // not the asynchronously mirrored UI state. The latter can lag
@@ -1268,6 +1273,7 @@ class CalmMusicViewModel(
                 if (currentMediaId != null && queue.isNotEmpty()) {
                     val targetIndex = queue.indexOfFirst { it.id == currentMediaId }
                     if (targetIndex >= 0 && targetIndex != state.playbackQueueIndex) {
+                        Log.i("AlbumsQueueDiag", "monitor detected media transition mediaId=$currentMediaId targetQueueIndex=$targetIndex previousQueueIndex=${state.playbackQueueIndex} mediaIndex=${controller.currentMediaItemIndex} mediaCount=${controller.mediaItemCount} isPlaying=$isPlaying state=$playbackState")
                         // A playlist transition can replace the current Media3 item
                         // without the polling observer ever seeing STATE_ENDED.
                         // In that case the outgoing track is complete only if its
@@ -1300,6 +1306,7 @@ class CalmMusicViewModel(
 
                 // Handle End-of-Track / End-of-Segment Auto-Advance
                 if (playbackState == Player.STATE_ENDED && currentSong != null) {
+                    Log.w("AlbumsQueueDiag", "monitor handling ENDED songId=${currentSong.id} queueIndex=${state.playbackQueueIndex} queueSize=${queue.size} repeatMode=${state.repeatMode} mediaId=${controller.currentMediaItem?.mediaId} mediaIndex=${controller.currentMediaItemIndex} mediaCount=${controller.mediaItemCount} playWhenReady=${controller.playWhenReady}")
                     val songId = currentSong.id
                     if (songId != lastCompletedSongId) {
                         lastCompletedSongId = songId
@@ -1321,6 +1328,7 @@ class CalmMusicViewModel(
                                     )
                                 }
                                 hasNext -> {
+                                    Log.i("AlbumsQueueDiag", "monitor auto-advance next from queueIndex=$currentIndex to=${currentIndex + 1} nextSongId=${queue[currentIndex + 1].id}")
                                     didAutoAdvance = true
                                     playNextInQueue(controller, countCurrentAsSkipped = false)
                                 }
