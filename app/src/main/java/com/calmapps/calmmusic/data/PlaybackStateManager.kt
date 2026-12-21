@@ -25,6 +25,17 @@ class PlaybackStateManager {
         currentQueue = queue
     }
 
+    @Volatile
+    private var nextAlbumRequestHandler: (() -> Unit)? = null
+
+    fun setNextAlbumRequestHandler(handler: (() -> Unit)?) {
+        nextAlbumRequestHandler = handler
+    }
+
+    fun requestNextAlbum() {
+        nextAlbumRequestHandler?.invoke()
+    }
+
     fun updateState(
         songId: String?,
         title: String,
