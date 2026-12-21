@@ -5,6 +5,7 @@ import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import android.util.Log
 import android.view.KeyEvent
 import androidx.annotation.OptIn
 import androidx.core.net.toUri
@@ -46,6 +47,7 @@ class PlaybackService : MediaSessionService() {
     companion object {
         private const val NOTIFICATION_ID = 1001
         private const val CHANNEL_ID = "calmmusic_playback_channel"
+        private const val DIAG_TAG = "AlbumsPlaybackDiag"
         private var errorCallback: ((PlaybackException) -> Unit)? = null
 
         private const val NEWPIPE_USER_AGENT = "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:140.0) Gecko/20100101 Firefox/140.0"
@@ -60,6 +62,7 @@ class PlaybackService : MediaSessionService() {
     @OptIn(UnstableApi::class)
     override fun onCreate() {
         super.onCreate()
+        Log.i(DIAG_TAG, "service onCreate")
         createNotificationChannel()
 
         val loadControl = DefaultLoadControl.Builder()
@@ -91,17 +94,20 @@ class PlaybackService : MediaSessionService() {
 
         player.addListener(object : Player.Listener {
             override fun onPlayerError(error: PlaybackException) {
+                Log.e(DIAG_TAG, "player error code=${error.errorCode} name=${error.errorCodeName} message=${error.message}", error)
                 errorCallback?.invoke(error)
                 super.onPlayerError(error)
             }
 
             override fun onIsPlayingChanged(isPlaying: Boolean) {
+                Log.i(DIAG_TAG, "isPlaying=$isPlaying playWhenReady=${player.playWhenReady} state=${playbackStateName(player.playbackState)} suppression=${suppressionName(player.playbackSuppressionReason)} item=${player.currentMediaItem?.mediaId ?: "none"} positionMs=${player.currentPosition}")
                 super.onIsPlayingChanged(isPlaying)
                 (application as? CalmMusic)?.playbackStateManager?.updatePlaybackStatus(isPlaying)
                 lastFmScrobbler?.onPlaybackChanged(isPlaying)
             }
 
             override fun onPlaybackStateChanged(playbackState: Int) {
+                Log.i(DIAG_TAG, "playbackState=${playbackStateName(playbackState)} isPlaying=${player.isPlaying} playWhenReady=${player.playWhenReady} suppression=${suppressionName(player.playbackSuppressionReason)} item=${player.currentMediaItem?.mediaId ?: "none"} positionMs=${player.currentPosition} bufferedMs=${player.bufferedPosition}")
                 super.onPlaybackStateChanged(playbackState)
                 if (playbackState == Player.STATE_READY && player.duration > 0L) {
                     lastFmScrobbler?.onTrackDurationChanged(player.duration)
@@ -111,6 +117,15 @@ class PlaybackService : MediaSessionService() {
                 }
             }
 
+            override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
+                Log.w(DIAG_TAG, "playWhenReady=$playWhenReady reason=${playWhenReadyReasonName(reason)} isPlaying=${player.isPlaying} state=${playbackStateName(player.playbackState)} suppression=${suppressionName(player.playbackSuppressionReason)} item=${player.currentMediaItem?.mediaId ?: "none"} positionMs=${player.currentPosition}")
+                super.onPlayWhenReadyChanged(playWhenReady, reason)
+            }
+
+            override fun onPlaybackSuppressionReasonChanged(playbackSuppressionReason: Int) {
+                Log.w(DIAG_TAG, "suppression=${suppressionName(playbackSuppressionReason)} isPlaying=${player.isPlaying} playWhenReady=${player.playWhenReady} state=${playbackStateName(player.playbackState)} item=${player.currentMediaItem?.mediaId ?: "none"} positionMs=${player.currentPosition}")
+                super.onPlaybackSuppressionReasonChanged(playbackSuppressionReason)
+            }
             override fun onMediaItemTransition(mediaItem: androidx.media3.common.MediaItem?, reason: Int) {
                 super.onMediaItemTransition(mediaItem, reason)
                 // Capture the outgoing item's final known duration before
@@ -265,6 +280,30 @@ class PlaybackService : MediaSessionService() {
         return DefaultDataSource.Factory(this, networkAndCacheStack)
     }
 
+    private fun playbackStateName(state: Int): String = when (state) {
+        Player.STATE_IDLE -> "IDLE"
+        Player.STATE_BUFFERING -> "BUFFERING"
+        Player.STATE_READY -> "READY"
+        Player.STATE_ENDED -> "ENDED"
+        else -> "UNKNOWN($state)"
+    }
+
+    private fun playWhenReadyReasonName(reason: Int): String = when (reason) {
+        Player.PLAY_WHEN_READY_CHANGE_REASON_USER_REQUEST -> "USER_REQUEST"
+        Player.PLAY_WHEN_READY_CHANGE_REASON_AUDIO_FOCUS_LOSS -> "AUDIO_FOCUS_LOSS"
+        Player.PLAY_WHEN_READY_CHANGE_REASON_AUDIO_BECOMING_NOISY -> "AUDIO_BECOMING_NOISY"
+        Player.PLAY_WHEN_READY_CHANGE_REASON_REMOTE -> "REMOTE"
+        Player.PLAY_WHEN_READY_CHANGE_REASON_END_OF_MEDIA_ITEM -> "END_OF_MEDIA_ITEM"
+        Player.PLAY_WHEN_READY_CHANGE_REASON_SUPPRESSED_TOO_LONG -> "SUPPRESSED_TOO_LONG"
+        else -> "UNKNOWN($reason)"
+    }
+
+    private fun suppressionName(reason: Int): String = when (reason) {
+        Player.PLAYBACK_SUPPRESSION_REASON_NONE -> "NONE"
+        Player.PLAYBACK_SUPPRESSION_REASON_TRANSIENT_AUDIO_FOCUS_LOSS -> "TRANSIENT_AUDIO_FOCUS_LOSS"
+        else -> "UNKNOWN($reason)"
+    }
+
     private fun createNotificationChannel() {
         val name = "CalmMusic playback"
         val descriptionText = "Music playback controls"
@@ -278,6 +317,7 @@ class PlaybackService : MediaSessionService() {
     }
 
     override fun onTaskRemoved(rootIntent: Intent?) {
+        Log.w(DIAG_TAG, "service onTaskRemoved")
         mediaSession?.player?.stop()
         stopSelf()
         super.onTaskRemoved(rootIntent)
@@ -287,6 +327,7 @@ class PlaybackService : MediaSessionService() {
         mediaSession
 
     override fun onDestroy() {
+        Log.w(DIAG_TAG, "service onDestroy")
         lastFmProgressJob?.cancel()
         serviceScope.coroutineContext[Job]?.cancel()
         mediaSession?.run {
