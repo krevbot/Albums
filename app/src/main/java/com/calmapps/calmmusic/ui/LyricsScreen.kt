@@ -36,7 +36,7 @@ fun LyricsScreen(
         modifier = Modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.surface)
-            .padding(horizontal = 20.dp, vertical = 12.dp),
+            .padding(horizontal = 12.dp, vertical = 12.dp),
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -57,9 +57,9 @@ fun LyricsScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
-                .padding(top = 20.dp, bottom = 24.dp),
-            fontSize = 19.sp,
-            lineHeight = 29.sp,
+                .padding(top = 16.dp, bottom = 20.dp),
+            fontSize = 16.sp,
+            lineHeight = 23.sp,
             color = MaterialTheme.colorScheme.onSurface,
         )
     }
