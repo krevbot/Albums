@@ -5,6 +5,7 @@ import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import android.view.KeyEvent
 import androidx.annotation.OptIn
 import androidx.core.net.toUri
 import androidx.media3.common.C
@@ -170,6 +171,30 @@ class PlaybackService : MediaSessionService() {
 
         mediaSession = MediaSession.Builder(this, player)
             .setSessionActivity(sessionActivityPendingIntent)
+            .setCallback(object : MediaSession.Callback {
+                override fun onMediaButtonEvent(
+                    session: MediaSession,
+                    controllerInfo: MediaSession.ControllerInfo,
+                    intent: Intent,
+                ): Boolean {
+                    val keyEvent = intent.getParcelableExtra<KeyEvent>(Intent.EXTRA_KEY_EVENT)
+                    if (keyEvent?.keyCode == KeyEvent.KEYCODE_MEDIA_PREVIOUS) {
+                        // Headphone triple-click is commonly surfaced as MEDIA_PREVIOUS.
+                        // Re-purpose that command for next-album navigation while leaving
+                        // standard play/pause and next-track handling to Media3.
+                        if (
+                            keyEvent.action == KeyEvent.ACTION_DOWN &&
+                            keyEvent.repeatCount == 0
+                        ) {
+                            (application as? CalmMusic)
+                                ?.playbackStateManager
+                                ?.requestNextAlbum()
+                        }
+                        return true
+                    }
+                    return super.onMediaButtonEvent(session, controllerInfo, intent)
+                }
+            })
             .build()
 
         val notificationProvider = DefaultMediaNotificationProvider.Builder(this)
