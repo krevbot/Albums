@@ -751,6 +751,18 @@ fun CalmMusic(app: CalmMusic) {
         }
     }
 
+    DisposableEffect(localMediaController) {
+        val controller = localMediaController
+        if (controller != null) {
+            app.playbackStateManager.setNextAlbumRequestHandler {
+                viewModel.playNextAlbum(controller)
+            }
+        }
+        onDispose {
+            app.playbackStateManager.setNextAlbumRequestHandler(null)
+        }
+    }
+
     LaunchedEffect(localMediaController) {
         val controller = localMediaController ?: return@LaunchedEffect
         viewModel.startLocalPlaybackMonitoring(controller)
