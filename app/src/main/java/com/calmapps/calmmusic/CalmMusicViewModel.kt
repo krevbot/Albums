@@ -4,7 +4,6 @@ import android.app.Application
 import android.net.Uri
 import android.os.SystemClock
 import android.util.Log
-import android.util.Log
 import androidx.annotation.OptIn
 import androidx.documentfile.provider.DocumentFile
 import androidx.lifecycle.AndroidViewModel
