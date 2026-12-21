@@ -961,6 +961,41 @@ class CalmMusicViewModel(
             }
         }
 
+        val isCurrentTrackPlayingLocally =
+            currentSong.sourceType == "LOCAL_FILE" ||
+                currentSong.sourceType == "YOUTUBE_DOWNLOAD"
+        val canEditPlayerQueueInPlace =
+            albumKey != currentAlbumKey &&
+                isCurrentTrackPlayingLocally &&
+                localController?.currentMediaItem?.mediaId == currentSong.id
+
+        if (canEditPlayerQueueInPlace) {
+            // Removing a future album must not reset the currently playing
+            // item. Remove only matching items already submitted to Media3;
+            // albums outside its bounded playback window need no player edit.
+            val removedSongIds = queue
+                .filter { playbackQueueAlbumKey(it) == albumKey }
+                .mapTo(HashSet()) { it.id }
+            for (mediaIndex in localController!!.mediaItemCount - 1 downTo 0) {
+                if (localController.getMediaItemAt(mediaIndex).mediaId in removedSongIds) {
+                    localController.removeMediaItems(mediaIndex, mediaIndex + 1)
+                }
+            }
+
+            rebuildPlaybackSubqueues(newQueue)
+            playbackCoordinator.localQueueInitialized = localController.mediaItemCount > 0
+
+            val updatedState = state.copy(
+                playbackQueue = newQueue,
+                playbackQueueEntities = newQueue.map { it.toQueueEntity() },
+                playbackQueueIndex = newIndex,
+                originalPlaybackQueue = newOriginalQueue,
+            )
+            _playbackState.value = updatedState
+            persistPlaybackSnapshot(updatedState)
+            return
+        }
+
         val updatedState = state.copy(originalPlaybackQueue = newOriginalQueue)
         _playbackState.value = updatedState
         startPlaybackFromQueue(
