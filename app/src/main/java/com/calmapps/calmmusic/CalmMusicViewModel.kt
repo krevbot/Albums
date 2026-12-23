@@ -1206,8 +1206,11 @@ class CalmMusicViewModel(
     }
 
     fun startLocalPlaybackMonitoring(controller: MediaController) {
+        val previousJobActive = localPlaybackMonitorJob?.isActive
         localPlaybackMonitorJob?.cancel()
+        Log.w("AlbumsQueueDiag", "monitor start controller=${controller.hashCode()} previousJobActive=$previousJobActive")
         localPlaybackMonitorJob = viewModelScope.launch {
+            var lastLoggedSourceType: String? = null
             var lastYouTubeQueueIndex: Int? = null
             var historyTrackedSongId: String? = null
             var historyPlayedMillis = 0L
@@ -1224,16 +1227,35 @@ class CalmMusicViewModel(
                 val isYouTube = currentSong?.sourceType == "YOUTUBE"
                 var didAutoAdvance = false
 
+                val sourceType = currentSong?.sourceType ?: "NONE"
+                if (sourceType != lastLoggedSourceType) {
+                    Log.w("AlbumsQueueDiag", "monitor sourceType=$sourceType local=$isLocalFile youtube=$isYouTube songId=${currentSong?.id} queueIndex=${state.playbackQueueIndex} queueSize=${queue.size} controllerState=${controller.playbackState} mediaId=${controller.currentMediaItem?.mediaId}")
+                    lastLoggedSourceType = sourceType
+                }
+
                 if (!isLocalFile && !isYouTube) {
                     delay(slowIntervalMs)
                     continue
                 }
 
-                // Read controller state
-                val isPlaying = controller.isPlaying
-                val position = controller.currentPosition
-                val duration = controller.duration
-                val playbackState = controller.playbackState
+                // Read controller state. Survive transient controller read failures
+                // rather than silently terminating the only queue observer.
+                val controllerSnapshot = try {
+                    listOf(
+                        controller.isPlaying,
+                        controller.currentPosition,
+                        controller.duration,
+                        controller.playbackState,
+                    )
+                } catch (error: Exception) {
+                    Log.e("AlbumsQueueDiag", "monitor controller read failed", error)
+                    delay(fastIntervalMs)
+                    continue
+                }
+                val isPlaying = controllerSnapshot[0] as Boolean
+                val position = controllerSnapshot[1] as Long
+                val duration = controllerSnapshot[2] as Long
+                val playbackState = controllerSnapshot[3] as Int
                 val isBufferingNow = !isLocalFile && playbackState == Player.STATE_BUFFERING
                 if (playbackState == Player.STATE_IDLE || playbackState == Player.STATE_ENDED) {
                     Log.w("AlbumsQueueDiag", "monitor observed state=$playbackState isPlaying=$isPlaying playWhenReady=${controller.playWhenReady} mediaId=${controller.currentMediaItem?.mediaId} mediaIndex=${controller.currentMediaItemIndex} mediaCount=${controller.mediaItemCount} queueIndex=${state.playbackQueueIndex} queueSize=${queue.size} songId=${currentSong?.id} positionMs=$position durationMs=$duration")
