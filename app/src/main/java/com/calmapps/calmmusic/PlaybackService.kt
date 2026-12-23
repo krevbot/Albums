@@ -127,6 +127,7 @@ class PlaybackService : MediaSessionService() {
                 super.onPlaybackSuppressionReasonChanged(playbackSuppressionReason)
             }
             override fun onMediaItemTransition(mediaItem: androidx.media3.common.MediaItem?, reason: Int) {
+                Log.w(DIAG_TAG, "mediaItemTransition reason=$reason item=${mediaItem?.mediaId ?: "none"} playerState=${playbackStateName(player.playbackState)} isPlaying=${player.isPlaying} playWhenReady=${player.playWhenReady} mediaIndex=${player.currentMediaItemIndex} mediaCount=${player.mediaItemCount}")
                 super.onMediaItemTransition(mediaItem, reason)
                 // Capture the outgoing item's final known duration before
                 // onTrackChanged replaces the active track in the scrobbler.
