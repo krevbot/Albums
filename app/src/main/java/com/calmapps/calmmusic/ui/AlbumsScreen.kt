@@ -1,6 +1,8 @@
 package com.calmapps.calmmusic.ui
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Shuffle
 import androidx.compose.material.icons.outlined.AccessTime
@@ -88,6 +90,7 @@ fun AlbumsScreen(
     onOpenStreamingSettingsClick: () -> Unit,
     onOpenLocalSettingsClick: () -> Unit,
     onAlbumClick: (AlbumUiModel) -> Unit = {},
+    onAlbumLongClick: (AlbumUiModel) -> Unit = {},
     onShuffleAlbumsClick: () -> Unit = {},
     onShuffleLeastRecentlyPlayedAlbumsClick: () -> Unit = {},
 ) {
@@ -243,6 +246,7 @@ fun AlbumsScreen(
                                 AlbumItem(
                                     album = album,
                                     onClick = { onAlbumClick(album) },
+                                    onLongClick = { onAlbumLongClick(album) },
                                     showDivider = !isLast,
                                 )
                             }
@@ -255,16 +259,18 @@ fun AlbumsScreen(
     }
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun AlbumItem(
     album: AlbumUiModel,
     onClick: () -> Unit,
+    onLongClick: () -> Unit = {},
     showDivider: Boolean = true,
 ) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(onClick = onClick)
+            .combinedClickable(onClick = onClick, onLongClick = onLongClick)
             .padding(bottom = 8.dp),
     ) {
         Column(
