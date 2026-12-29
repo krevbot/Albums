@@ -1246,6 +1246,13 @@ fun CalmMusic(app: CalmMusic) {
                                 launchSingleTop = true
                             }
                         },
+                        onEnqueueAlbum = { album, playAfterCurrentAlbum ->
+                            val albumSongs = librarySongs
+                                .filter { it.albumId == album.id }
+                                .sortedWith(compareBy<SongUiModel> { it.discNumber ?: 1 }
+                                    .thenBy { it.trackNumber ?: Int.MAX_VALUE })
+                            viewModel.enqueueAlbum(albumSongs, playAfterCurrentAlbum)
+                        },
                         onShuffleAlbumsClick = {
                             // Ordinary Shuffle remains completely random.
                             val albumShuffleQueue = buildAlbumShuffleQueue(librarySongs)
