@@ -1235,6 +1235,16 @@ class CalmMusicViewModel(
             kotlin.coroutines.coroutineContext[Job]?.invokeOnCompletion {
                 controller.removeListener(endedListener)
             }
+            // Track the global queue index represented by the last item currently
+            // submitted to Media3. Extend the playlist before it reaches its end,
+            // so natural playback never depends on a setMediaItems() reset at a
+            // window boundary.
+            var localWindowLoadedThroughIndex = run {
+                val lastMediaId = if (controller.mediaItemCount > 0) {
+                    controller.getMediaItemAt(controller.mediaItemCount - 1).mediaId
+                } else null
+                _playbackState.value.playbackQueue.indexOfFirst { it.id == lastMediaId }
+            }
             val fastIntervalMs = 200L
             val slowIntervalMs = 2000L
 
@@ -1308,6 +1318,44 @@ class CalmMusicViewModel(
                     nowPlayingDurationMs = if (duration > 0) duration else state.nowPlayingDurationMs,
                     isBuffering = isBufferingNow,
                 )
+
+                // Refill the local Media3 playlist while several tracks remain.
+                // This keeps the 25-track lazy-loading behavior for startup, but
+                // avoids replacing an exhausted player playlist at the exact
+                // moment the next track should begin.
+                val mediaItemCount = controller.mediaItemCount
+                val mediaItemIndex = controller.currentMediaItemIndex
+                if (
+                    isLocalFile &&
+                    mediaItemCount > 0 &&
+                    mediaItemIndex >= mediaItemCount - 4 &&
+                    localWindowLoadedThroughIndex >= 0
+                ) {
+                    val nextWindowStart = localWindowLoadedThroughIndex + 1
+                    if (
+                        nextWindowStart in queue.indices &&
+                        (queue[nextWindowStart].sourceType == "LOCAL_FILE" ||
+                            queue[nextWindowStart].sourceType == "YOUTUBE_DOWNLOAD")
+                    ) {
+                        val nextWindowEnd = localPlaybackWindowEndIndex(
+                            queue = queue,
+                            startIndex = nextWindowStart,
+                            maxTracks = LOCAL_PLAYBACK_WINDOW_SIZE,
+                        )
+                        val nextItems = playbackCoordinator.buildLocalMediaItems(
+                            globalStartIndex = nextWindowStart,
+                            globalEndIndexExclusive = nextWindowEnd,
+                        )
+                        if (nextItems.isNotEmpty()) {
+                            controller.addMediaItems(nextItems)
+                            localWindowLoadedThroughIndex = nextWindowEnd - 1
+                            Log.i(
+                                "AlbumsQueueDiag",
+                                "preloaded local window start=$nextWindowStart endExclusive=$nextWindowEnd added=${nextItems.size} mediaItemCount=${controller.mediaItemCount}",
+                            )
+                        }
+                    }
+                }
 
                 val currentMediaId = controller.currentMediaItem?.mediaId
                 if (currentMediaId != null && queue.isNotEmpty()) {
