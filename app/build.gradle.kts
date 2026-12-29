@@ -41,8 +41,8 @@ android {
         applicationId = "com.krevbot.calmmusicalbums"
         minSdk = 28
         targetSdk = 35
-        versionCode = 39
-        versionName = "1.2.0-albums.28-event-driven-end"
+        versionCode = 40
+        versionName = "1.2.0-albums.29-preloaded-window-handoff"
         buildConfigField("String", "GIT_COMMIT", "\"$gitCommit\"")
         buildConfigField("String", "BUILD_TIMESTAMP", "\"$buildTimestamp\"")
 
