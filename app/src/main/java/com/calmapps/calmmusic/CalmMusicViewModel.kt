@@ -801,6 +801,52 @@ class CalmMusicViewModel(
         startPlaybackFromQueue(shuffledQueue, 0, isNewQueue = false, localController = localController)
     }
 
+    /**
+     * Inserts an album into the active queue without interrupting the current track.
+     * playAfterCurrentAlbum inserts after the contiguous run belonging to the
+     * currently playing album; otherwise the album is appended to the queue.
+     */
+    fun enqueueAlbum(
+        albumSongs: List<SongUiModel>,
+        playAfterCurrentAlbum: Boolean,
+    ) {
+        if (albumSongs.isEmpty()) return
+        val state = _playbackState.value
+        val currentIndex = state.playbackQueueIndex
+        val currentSong = state.nowPlayingSong
+        val insertIndex = if (
+            playAfterCurrentAlbum &&
+            currentIndex != null &&
+            currentIndex in state.playbackQueue.indices &&
+            currentSong != null
+        ) {
+            val currentAlbumKey = playbackQueueAlbumKey(currentSong)
+            var end = currentIndex
+            while (end + 1 < state.playbackQueue.size &&
+                playbackQueueAlbumKey(state.playbackQueue[end + 1]) == currentAlbumKey
+            ) {
+                end++
+            }
+            end + 1
+        } else {
+            state.playbackQueue.size
+        }
+        val updatedQueue = state.playbackQueue.toMutableList().apply {
+            addAll(insertIndex.coerceIn(0, size), albumSongs)
+        }
+        val updatedOriginalQueue = state.originalPlaybackQueue.toMutableList().apply {
+            addAll(albumSongs)
+        }
+        val updatedState = state.copy(
+            playbackQueue = updatedQueue,
+            playbackQueueEntities = updatedQueue.map { it.toQueueEntity() },
+            originalPlaybackQueue = updatedOriginalQueue,
+        )
+        _playbackState.value = updatedState
+        persistPlaybackSnapshot(updatedState)
+        Log.i("AlbumsQueueDiag", "enqueueAlbum tracks=${albumSongs.size} insertIndex=$insertIndex playAfterCurrentAlbum=$playAfterCurrentAlbum")
+    }
+
     fun playNextInQueue(localController: MediaController?, countCurrentAsSkipped: Boolean = true) {
         val state = _playbackState.value
         val queue = state.playbackQueue
