@@ -91,11 +91,13 @@ fun AlbumsScreen(
     onOpenLocalSettingsClick: () -> Unit,
     onAlbumClick: (AlbumUiModel) -> Unit = {},
     onAlbumLongClick: (AlbumUiModel) -> Unit = {},
+    onEnqueueAlbum: (AlbumUiModel, Boolean) -> Unit = { _, _ -> },
     onShuffleAlbumsClick: () -> Unit = {},
     onShuffleLeastRecentlyPlayedAlbumsClick: () -> Unit = {},
 ) {
     var sortModeName by rememberSaveable { mutableStateOf(AlbumSortMode.TITLE.name) }
     var isSortMenuExpanded by remember { mutableStateOf(false) }
+    var albumActionTarget by remember { mutableStateOf<AlbumUiModel?>(null) }
     val sortMode = AlbumSortMode.values().firstOrNull { it.name == sortModeName }
         ?: AlbumSortMode.TITLE
     val sortedAlbums = remember(albums, sortMode) {
@@ -120,6 +122,24 @@ fun AlbumsScreen(
         }
     }
 
+    albumActionTarget?.let { album ->
+        AlertDialog(
+            onDismissRequest = { albumActionTarget = null },
+            title = { Text("Add album to queue", fontSize = 22.sp, fontWeight = FontWeight.Bold) },
+            text = { Text("${album.title} — ${album.artist.orEmpty()}") },
+            confirmButton = {
+                Column {
+                    TextButton(onClick = { onEnqueueAlbum(album, true); albumActionTarget = null }) {
+                        Text("Play next (after current album)")
+                    }
+                    TextButton(onClick = { onEnqueueAlbum(album, false); albumActionTarget = null }) {
+                        Text("Add to end of queue")
+                    }
+                }
+            },
+            dismissButton = { TextButton(onClick = { albumActionTarget = null }) { Text("Cancel") } },
+        )
+    }
     Box(
         modifier = Modifier.fillMaxSize(),
     ) {
@@ -246,7 +266,7 @@ fun AlbumsScreen(
                                 AlbumItem(
                                     album = album,
                                     onClick = { onAlbumClick(album) },
-                                    onLongClick = { onAlbumLongClick(album) },
+                                    onLongClick = { albumActionTarget = album; onAlbumLongClick(album) },
                                     showDivider = !isLast,
                                 )
                             }
