@@ -1216,6 +1216,25 @@ class CalmMusicViewModel(
             var historyPlayedMillis = 0L
             var historyRecordedForTrack = false
             var historyLastTickMillis = SystemClock.elapsedRealtime()
+            // STATE_ENDED can be shorter than the polling interval. Capture it
+            // synchronously from Media3 and let the monitor perform the existing
+            // queue transition on its next iteration.
+            var endedMediaId: String? = null
+            val endedListener = object : Player.Listener {
+                override fun onPlaybackStateChanged(playbackState: Int) {
+                    if (playbackState == Player.STATE_ENDED) {
+                        endedMediaId = controller.currentMediaItem?.mediaId
+                        Log.w(
+                            "AlbumsQueueDiag",
+                            "listener captured ENDED mediaId=$endedMediaId mediaIndex=${controller.currentMediaItemIndex} mediaCount=${controller.mediaItemCount}",
+                        )
+                    }
+                }
+            }
+            controller.addListener(endedListener)
+            localPlaybackMonitorJob?.invokeOnCompletion {
+                controller.removeListener(endedListener)
+            }
             val fastIntervalMs = 200L
             val slowIntervalMs = 2000L
 
@@ -1325,9 +1344,12 @@ class CalmMusicViewModel(
                     }
                 }
 
-                // Handle End-of-Track / End-of-Segment Auto-Advance
-                if (playbackState == Player.STATE_ENDED && currentSong != null) {
-                    Log.w("AlbumsQueueDiag", "monitor handling ENDED songId=${currentSong.id} queueIndex=${state.playbackQueueIndex} queueSize=${queue.size} repeatMode=${state.repeatMode} mediaId=${controller.currentMediaItem?.mediaId} mediaIndex=${controller.currentMediaItemIndex} mediaCount=${controller.mediaItemCount} playWhenReady=${controller.playWhenReady}")
+                // Handle End-of-Track / End-of-Segment Auto-Advance. The listener
+                // preserves short ENDED transitions that the 200ms poll can miss.
+                val endedEventForCurrentSong = endedMediaId == currentSong?.id
+                if (endedEventForCurrentSong) endedMediaId = null
+                if ((playbackState == Player.STATE_ENDED || endedEventForCurrentSong) && currentSong != null) {
+                    Log.w("AlbumsQueueDiag", "monitor handling ENDED songId=${currentSong.id} eventCaptured=$endedEventForCurrentSong observedState=${playbackState} queueIndex=${state.playbackQueueIndex} queueSize=${queue.size} repeatMode=${state.repeatMode} mediaId=${controller.currentMediaItem?.mediaId} mediaIndex=${controller.currentMediaItemIndex} mediaCount=${controller.mediaItemCount} playWhenReady=${controller.playWhenReady}")
                     val songId = currentSong.id
                     if (songId != lastCompletedSongId) {
                         lastCompletedSongId = songId
