@@ -1232,7 +1232,7 @@ class CalmMusicViewModel(
                 }
             }
             controller.addListener(endedListener)
-            localPlaybackMonitorJob?.invokeOnCompletion {
+            kotlin.coroutines.coroutineContext[Job]?.invokeOnCompletion {
                 controller.removeListener(endedListener)
             }
             val fastIntervalMs = 200L
