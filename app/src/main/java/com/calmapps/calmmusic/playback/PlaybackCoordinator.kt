@@ -32,8 +32,8 @@ fun localPlaybackWindowEndIndex(
 
 /**
  * Encapsulates per-source playback subqueues and index maps for the current
- * playback queue. Media3 items are created lazily for a small local window,
- * rather than eagerly allocating one item for every track in a large library.
+ * playback queue. Media3 items are built only for the contiguous local segment
+ * being played, keeping mixed-source queue boundaries explicit.
  */
 class PlaybackCoordinator {
 
