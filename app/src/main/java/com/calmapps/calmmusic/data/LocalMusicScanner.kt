@@ -28,7 +28,7 @@ data class ScannedLocalAudio(
 
 object LocalMusicScanner {
     private const val TAG = "LocalMusicScanner"
-    private const val GENRE_METADATA_VERSION = 9
+    private const val GENRE_METADATA_VERSION = 10
     private val AUDIO_EXTENSIONS = setOf("mp3", "m4a", "aac", "flac", "wav", "ogg", "mp4", "opus")
 
     /**
@@ -434,6 +434,7 @@ private fun String.fixCommonTagMojibake(): String {
         "â€ " to "”",
         "â€“" to "–",
         "â€”" to "—",
+        "â€¦" to "…",
     )
     for ((bad, good) in replacements) {
         if (fixed.contains(bad)) {
