@@ -744,10 +744,14 @@ class CalmMusicViewModel(
                 // Keep local playback segmented by source, but only submit a
                 // small window to Media3. The playback monitor advances the
                 // full app queue and submits the next window at its boundary.
+                // Submit the complete contiguous local segment to Media3.
+                // Media3 can then advance tracks natively without rebuilding the
+                // player playlist at every 25-track boundary. Segmenting still
+                // stops at the next non-local source in the app queue.
                 val windowEndIndex = localPlaybackWindowEndIndex(
                     queue = queue,
                     startIndex = startIndex,
-                    maxTracks = LOCAL_PLAYBACK_WINDOW_SIZE,
+                    maxTracks = queue.size,
                 )
                 val segmentMediaItems = playbackCoordinator.buildLocalMediaItems(
                     globalStartIndex = startIndex,
@@ -1281,16 +1285,6 @@ class CalmMusicViewModel(
             kotlin.coroutines.coroutineContext[Job]?.invokeOnCompletion {
                 controller.removeListener(endedListener)
             }
-            // Track the global queue index represented by the last item currently
-            // submitted to Media3. Extend the playlist before it reaches its end,
-            // so natural playback never depends on a setMediaItems() reset at a
-            // window boundary.
-            var localWindowLoadedThroughIndex = run {
-                val lastMediaId = if (controller.mediaItemCount > 0) {
-                    controller.getMediaItemAt(controller.mediaItemCount - 1).mediaId
-                } else null
-                _playbackState.value.playbackQueue.indexOfFirst { it.id == lastMediaId }
-            }
             val fastIntervalMs = 200L
             val slowIntervalMs = 2000L
 
@@ -1364,44 +1358,6 @@ class CalmMusicViewModel(
                     nowPlayingDurationMs = if (duration > 0) duration else state.nowPlayingDurationMs,
                     isBuffering = isBufferingNow,
                 )
-
-                // Refill the local Media3 playlist while several tracks remain.
-                // This keeps the 25-track lazy-loading behavior for startup, but
-                // avoids replacing an exhausted player playlist at the exact
-                // moment the next track should begin.
-                val mediaItemCount = controller.mediaItemCount
-                val mediaItemIndex = controller.currentMediaItemIndex
-                if (
-                    isLocalFile &&
-                    mediaItemCount > 0 &&
-                    mediaItemIndex >= mediaItemCount - 4 &&
-                    localWindowLoadedThroughIndex >= 0
-                ) {
-                    val nextWindowStart = localWindowLoadedThroughIndex + 1
-                    if (
-                        nextWindowStart in queue.indices &&
-                        (queue[nextWindowStart].sourceType == "LOCAL_FILE" ||
-                            queue[nextWindowStart].sourceType == "YOUTUBE_DOWNLOAD")
-                    ) {
-                        val nextWindowEnd = localPlaybackWindowEndIndex(
-                            queue = queue,
-                            startIndex = nextWindowStart,
-                            maxTracks = LOCAL_PLAYBACK_WINDOW_SIZE,
-                        )
-                        val nextItems = playbackCoordinator.buildLocalMediaItems(
-                            globalStartIndex = nextWindowStart,
-                            globalEndIndexExclusive = nextWindowEnd,
-                        )
-                        if (nextItems.isNotEmpty()) {
-                            controller.addMediaItems(nextItems)
-                            localWindowLoadedThroughIndex = nextWindowEnd - 1
-                            Log.i(
-                                "AlbumsQueueDiag",
-                                "preloaded local window start=$nextWindowStart endExclusive=$nextWindowEnd added=${nextItems.size} mediaItemCount=${controller.mediaItemCount}",
-                            )
-                        }
-                    }
-                }
 
                 val currentMediaId = controller.currentMediaItem?.mediaId
                 if (currentMediaId != null && queue.isNotEmpty()) {
